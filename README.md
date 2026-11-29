@@ -2,11 +2,13 @@
 
 An open-source Android app for runs, walks and hikes. GPS recording, local history, satellite maps, route replay and GPX/CSV exports. Optional voice coaching and AI goals. English and Spanish.
 
-<table><tr><td><img src="docs/images/replay-es.png" width="250" alt="Runline satellite replay with large pace and a compact terrain profile"></td><td><img src="docs/images/review-es.png" width="250" alt="Short Spanish review with achievement, focus and next session"></td><td><img src="docs/images/coach-log-es.png" width="250" alt="Private coach timeline with spoken messages and replay shortcuts"></td></tr></table>
+<table><tr><td><img src="docs/images/record-es.png" width="250" alt="Runline start screen with a Run, Walk, Hike switch, this week's distance and one Start bar"></td><td><img src="docs/images/replay-es.png" width="250" alt="Runline satellite replay with large pace, a grade instrument and the elevation profile as scrubber"></td><td><img src="docs/images/activities-es.png" width="250" alt="Runline activities with a four-week summary, weekly chart and a results list"></td></tr></table>
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.25:** a live coach tuned by a council of runners. It judges your pace against today's plan (a pace band, a time goal, a recovery day), notices walk breaks, traffic lights, pauses and GPS gaps, talks when something happens instead of every two minutes, gives each kilometre a job for the next stretch, and checks every kilometre number and claim before speaking. Replayed over 25 runs, five runner personas scored it 5.5 points higher, and the share who would keep it on went from 26% to 62%. [AI](docs/AI.md#live-coach), [how it was measured](docs/COACH-EVAL.md).
+**New in 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
+
+**In 0.25:** a live coach tuned by a council of runners. It judges your pace against today's plan, notices walk breaks, stops and GPS gaps, and checks every number before speaking. [AI](docs/AI.md#live-coach), [how it was measured](docs/COACH-EVAL.md).
 
 **In 0.24.4:** the live coach no longer calls you "clavado" or "clavada" in Spanish; a pinned pace is said of the pace, so it fits any runner. [AI](docs/AI.md#live-coach).
 

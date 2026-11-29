@@ -33,8 +33,8 @@ android {
         applicationId = "com.runline.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 34
-        versionName = "0.25.0"
+        versionCode = 35
+        versionName = "0.26.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -59,6 +59,13 @@ android {
         release {
             isMinifyEnabled = false
             if (hasPersonalSigning) signingConfig = signingConfigs.getByName("personal")
+        }
+    }
+    sourceSets {
+        getByName("test") { kotlin.directories.add("src/sharedTest/java") }
+        getByName("androidTest") {
+            kotlin.directories.add("src/sharedTest/java")
+            providers.gradleProperty("runline.extraAndroidTestSources").orNull?.let { kotlin.directories.add(rootProject.file(it).path) }
         }
     }
     lint {
