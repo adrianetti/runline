@@ -78,9 +78,21 @@ class SmartRunAiInputTest {
                     assertEquals("/v1/messages", path)
                     val request = JSONObject(body!!)
                     assertEquals(config.reviewModel, request.getString("model"))
-                    val schema = request.getJSONObject("output_config").getJSONObject("format").getJSONObject("schema")
+                    val envelope = request.getJSONObject("output_config").getJSONObject("format").getJSONObject("schema")
+                    assertFalse(envelope.getBoolean("additionalProperties"))
+                    assertEquals(
+                        setOf("top_pick", "options"),
+                        envelope
+                            .getJSONObject("properties")
+                            .keys()
+                            .asSequence()
+                            .toSet(),
+                    )
+                    val schema = envelope.getJSONObject("properties").getJSONObject("options").getJSONObject("items")
                     val names =
                         setOf(
+                            "kind",
+                            "intervals",
                             "goal_type",
                             "effort",
                             "target_distance_km",
@@ -117,21 +129,24 @@ class SmartRunAiInputTest {
                             .getJSONArray("type")
                             .let { array -> (0 until array.length()).map { array.getString(it) } },
                     )
-                    assertFalse(schema.toString().contains("Half marathon"))
-                    assertFalse(schema.toString().contains("minimum"))
-                    assertFalse(schema.toString().contains("maxLength"))
+                    assertFalse(envelope.toString().contains("Half marathon"))
+                    assertFalse(envelope.toString().contains("minimum"))
+                    assertFalse(envelope.toString().contains("maxLength"))
                     assertTrue(request.getString("system").contains("For REST use effort EASY"))
                     assertTrue(request.getString("system").contains("Recorded history may be incomplete"))
                     assertFalse(body.contains("PRIVATE"))
                     assertFalse(body.contains("40.123456"))
                     assertFalse(body.contains("-3.123456"))
                     assertTrue(body.contains("Half marathon in April"))
-                    response(rest().toString())
+                    response(MenuFixture.menu("REST", mapOf("REST" to rest())).toString())
                 },
             )
-        val suggestion = SmartRunAiInput.request(provider, "fake-key", config, "English", input)
+        val choices = SmartRunAiInput.request(provider, "fake-key", config, "English", input)
         assertEquals(1, calls)
-        assertEquals(SmartRunGoalType.REST, suggestion.goalType)
+        assertEquals(SmartRunKind.REST, choices.topPick)
+        assertEquals(SmartRunGoalType.REST, choices.option(SmartRunKind.REST)!!.goalType)
+        assertEquals(SmartRunEffort.RECOVERY, choices.option(SmartRunKind.REST)!!.effort)
+        assertEquals(SmartRunKind.entries.toSet(), choices.options.map { it.kind }.toSet())
         assertFalse(input.toString().contains("training_plan"))
         assertFalse(input.has("allowed_goal"))
         assertTrue(input.has("goal_format"))
@@ -202,13 +217,13 @@ class SmartRunAiInputTest {
                     timeoutMs: Int,
                 ): String {
                     calls++
-                    assertEquals(2048, maxTokens)
-                    assertEquals(60_000, timeoutMs)
-                    return rest().put("effort", "EASY").toString()
+                    assertEquals(4096, maxTokens)
+                    assertEquals(90_000, timeoutMs)
+                    return MenuFixture.menu("REST", mapOf("REST" to rest().put("effort", "EASY"))).toString()
                 }
             }
         assertEquals(
-            SmartRunGoalType.REST,
+            SmartRunKind.REST,
             SmartRunAiInput
                 .request(
                     provider,
@@ -216,7 +231,7 @@ class SmartRunAiInputTest {
                     config,
                     "English",
                     JSONObject(),
-                ).goalType,
+                ).topPick,
         )
         assertEquals(1, calls)
     }
@@ -224,13 +239,13 @@ class SmartRunAiInputTest {
     @Test fun observedExtraFieldAndNullRestEffortRemainRejected() {
         val extraField = """{"goal_type":"DISTANCE","effort":"EASY","target_distance_km":6,"min_distance_km":4,"max_distance_km":8,"pace_min_seconds_per_km":360,"pace_max_seconds_per_km":420,"duration_minutes":null,"rationale":"You ran an easy 5 km yesterday and recent runs have all felt easy. A relaxed 6 km at a comfortable pace fits your half marathon aim and stays well within your recent running and load capacity.","rest_recommended":null}"""
         val nullEffort = """{"goal_type":"REST","effort":null,"target_distance_km":null,"min_distance_km":null,"max_distance_km":null,"pace_min_seconds_per_km":null,"pace_max_seconds_per_km":null,"duration_minutes":null,"rationale":"Ayer corriste 8,4 km con esfuerzo 8/10, bastante más duro que tus salidas habituales (3/10). Hoy descansar encaja bien y mantiene tu objetivo de media maratón con comodidad."}"""
-        for (observed in listOf(extraField, nullEffort)) {
+        for ((kind, observed) in listOf("EASY" to extraField, "REST" to nullEffort)) {
             var calls = 0
             val provider =
                 AnthropicProvider(
                     AiTransport { _, _, _, _, _ ->
                         calls++
-                        response(observed)
+                        response(MenuFixture.menu(kind, mapOf(kind to JSONObject(observed))).toString())
                     },
                 )
             failure(AiFailure.Reason.RESPONSE) {
@@ -256,7 +271,7 @@ class SmartRunAiInputTest {
                 AiTransport { _, _, _, body, _ ->
                     calls++
                     assertTrue(JSONObject(body!!).has("output_config"))
-                    response(tooFar.toString())
+                    response(MenuFixture.menu(replaced = mapOf("EASY" to tooFar)).toString())
                 },
             )
         failure(AiFailure.Reason.RESPONSE) {
@@ -346,10 +361,10 @@ class SmartRunAiInputTest {
                     val wire = JSONObject(JSONObject(body!!).getJSONArray("messages").getJSONObject(0).getString("content"))
                     assertFalse(wire.has("allowed_goal"))
                     assertFalse(wire.getJSONObject("goal_format").has("remaining_rolling_7_day_capacity_km"))
-                    response(json.toString())
+                    response(MenuFixture.menu(replaced = mapOf("EASY" to json)).toString())
                 },
             )
-        val result = SmartRunAiInput.request(provider, "fake-key", config, "English", input)
+        val result = SmartRunAiInput.request(provider, "fake-key", config, "English", input).option(SmartRunKind.EASY)!!
         assertEquals(1, calls)
         assertEquals(5.0, result.targetDistanceKm!!, 0.0)
         val applied = SmartRunGoal.toCoachConfig(result, CoachConfig())

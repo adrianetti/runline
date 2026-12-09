@@ -364,9 +364,10 @@ class ActiveRunView(
             } else {
                 run.activeDurationMs
             }
+        val series = state.intervals?.takeIf { state.status == RecordingStatus.RECORDING }
         change(
             heading,
-            context.getString(
+            series?.let { SuggestionOptionText.phase(context, it, run.activeDurationMs) } ?: context.getString(
                 when {
                     stopped -> if (autoPause) R.string.v17_stopped_auto_paused else R.string.v17_stopped
                     state.status == RecordingStatus.PAUSED -> R.string.active_paused

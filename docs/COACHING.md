@@ -27,6 +27,19 @@ Encouragement is spaced at least three minutes apart and yields to useful goal/p
 
 The map, local coach and AI context share `TerrainTrend`: a bounded robust fit of independent terrain-map height over a recent 55–90 m moving window, with position-footprint, abrupt-jump, recent-direction, residual-noise and movement gates. Missing heights, poor fixes, gaps and stops remain unknown, not flat. Entering a mapped climb/descent requires an estimated ±1.5% slope; returning toward flat uses ±0.5% hysteresis. Detected climbs/descents suppress pace correction, followed by two minutes of recovery before pace correction can resume, even if terrain announcements are disabled. A terrain map does not measure effort. The app does not know pain, heart rate, footing, fatigue or weather unless the user separately supplies notes, and must not tell someone to ignore them.
 
+## Interval sessions
+
+An interval session is a warm-up, N fast repeats with an easy recovery between them, and a cool-down, all measured in time. It comes from the daily suggestion's **Intervals** option ([goals](GOALS.md)); there is no manual editor yet and no distance-based repeat such as 400 m.
+
+- **Clock.** `IntervalPlan.at` maps active recording time to the current part. Active time keeps counting while the runner stands still in a recovery, so auto-pause does not stretch the session; an explicit pause holds it.
+- **Cues.** `IntervalCoach` emits one cue per change. `IntervalScript` turns it into phrases and a vibration pattern, and `IntervalSpeech` words them in English or Spanish: the session outline at the start, "Fast now. Repeat 2 of 6. 2 minutes.", "Last repeat.", "Easy now. 90 seconds.", the cool-down and the end. The target pace for the fast repeats is spoken on the first repeat only. Cues use the navigation speech slot, so they are spoken first and expire after 12 seconds, and they play whether or not the voice coach is on.
+- **Measured pace.** After each fast repeat the cue adds the pace held on it, and the end adds the average over the measured repeats. A repeat is measured only when its start was observed within 5 seconds with a fresh GPS fix, GPS stayed continuous to its end (no gap over 15 seconds, no pause), at least 20 m were covered and the pace is between 2:00 and 15:00 per kilometre; otherwise nothing is said about pace.
+- **Joining late.** A recording recovered or resumed more than 20 seconds into the session is not re-announced; cues start at the next change.
+- **Quiet coach.** From the warm-up to the end of the cool-down, built-in encouragement is dropped and the [live coach](AI.md#live-coach) is silent. Kilometre, lap, terrain and route cues are unchanged. The session has no distance or time goal of its own, so there is no pace-target nagging during recoveries.
+- **With a followed route.** Turn, off-route and interval cues share one speech slot, and the newer replaces one still waiting. The vibration for each always fires.
+- **Screen.** The island heading shows the part, the repeat count and the time left, for example "Fast 3/6 · 1:12".
+- **Record.** GPS recording is unaffected. The session's structure is saved with the session intent, so the post-run review can compare the plan with the run.
+
 ## Estimated laps and sections
 
 `LapTracker` searches for return points with matching travel direction after at least 300 metres and 90 seconds. A second loop must have similar distance and agree spatially at sampled positions before either loop is reported. Gaps, pauses, poor accuracy, implausible movement and changed shapes interrupt matching. These conservative requirements can miss short loops or incomplete routes; an absent lap is not proof that the user did not run one.

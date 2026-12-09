@@ -1,12 +1,12 @@
 package com.runline.app.ai
 
-import com.runline.app.core.SmartRunSuggestion
+import com.runline.app.core.SmartRunChoices
 import java.time.LocalDate
 import java.util.UUID
 
 data class SmartRunAiState(
     val running: Boolean,
-    val suggestion: SmartRunSuggestion? = null,
+    val choices: SmartRunChoices? = null,
     val failure: AiFailure.Reason? = null,
     val id: String? = null,
     val changed: Boolean = false,
@@ -14,53 +14,84 @@ data class SmartRunAiState(
 )
 
 object DailySuggestionWork {
+    private const val RETRY_COOLDOWN_MS = 60_000
+    private const val REMEMBERED_DAYS = 14
+
+    data class Attempt(
+        val today: LocalDate,
+        val now: Long,
+        val zone: String,
+        val inputKey: String,
+        val explicit: Boolean,
+    )
+
+    data class Ports(
+        val persist: (DailySuggestion) -> Unit,
+        val beforeRequest: () -> Unit,
+        val request: () -> SmartRunChoices,
+        val isCurrent: () -> Boolean,
+    )
+
     fun execute(
-        today: LocalDate,
-        now: Long,
-        zone: String,
-        inputKey: String,
-        explicit: Boolean,
+        attempt: Attempt,
         previous: DailySuggestion?,
-        persist: (DailySuggestion) -> Unit,
-        beforeRequest: () -> Unit,
-        request: () -> SmartRunSuggestion,
-        isCurrent: () -> Boolean,
+        ports: Ports,
     ): SmartRunAiState {
-        fun requireCurrent() {
-            if (!isCurrent()) throw AiFailure(AiFailure.Reason.DISABLED)
+        requireCurrent(ports)
+        return settled(attempt, previous) ?: requested(attempt, previous, ports)
+    }
+
+    private fun requireCurrent(ports: Ports) {
+        if (!ports.isCurrent()) throw AiFailure(AiFailure.Reason.DISABLED)
+    }
+
+    private fun settled(
+        attempt: Attempt,
+        previous: DailySuggestion?,
+    ): SmartRunAiState? {
+        if (attempt.explicit || previous == null) return null
+        val sameDay = previous.day == attempt.today.toString() && attempt.now >= previous.attemptedAt
+        val answered = previous.choices != null
+        return when {
+            sameDay && previous.inputKey == attempt.inputKey && answered -> {
+                SmartRunAiState(false, previous.choices, id = previous.token, preparedAtMs = previous.attemptedAt)
+            }
+
+            !previous.canAutomaticallyRequest(attempt.today, attempt.now, attempt.zone) -> {
+                SmartRunAiState(false, changed = answered, failure = AiFailure.Reason.RESPONSE.takeUnless { answered })
+            }
+
+            else -> {
+                null
+            }
         }
-        requireCurrent()
-        if (!explicit && previous?.day == today.toString() && now >= previous.attemptedAt &&
-            previous.inputKey == inputKey && previous.suggestion != null
-        ) {
-            return SmartRunAiState(false, previous.suggestion, id = previous.token, preparedAtMs = previous.attemptedAt)
-        }
-        if (!explicit && previous != null && !previous.canAutomaticallyRequest(today, now, zone)) {
-            return SmartRunAiState(
-                false,
-                changed = previous.suggestion != null,
-                failure = if (previous.suggestion == null) AiFailure.Reason.RESPONSE else null,
-            )
-        }
-        if (explicit && previous != null && now - previous.attemptedAt < 60_000) {
+    }
+
+    private fun requested(
+        attempt: Attempt,
+        previous: DailySuggestion?,
+        ports: Ports,
+    ): SmartRunAiState {
+        if (attempt.explicit && previous != null && attempt.now - previous.attemptedAt < RETRY_COOLDOWN_MS) {
             throw AiFailure(AiFailure.Reason.RATE_LIMIT)
         }
-        beforeRequest()
-        requireCurrent()
+        ports.beforeRequest()
+        requireCurrent(ports)
+        val day = attempt.today.toString()
         val reservation =
             DailySuggestion(
-                today.toString(),
-                zone,
-                now,
-                inputKey,
+                day,
+                attempt.zone,
+                attempt.now,
+                attempt.inputKey,
                 UUID.randomUUID().toString(),
-                attemptedDays = (previous?.attemptedDays.orEmpty() + today.toString()).distinct().takeLast(14),
+                attemptedDays = (previous?.attemptedDays.orEmpty() + day).distinct().takeLast(REMEMBERED_DAYS),
             )
-        persist(reservation)
-        requireCurrent()
-        val result = request()
-        requireCurrent()
-        persist(reservation.copy(suggestion = result))
+        ports.persist(reservation)
+        requireCurrent(ports)
+        val result = ports.request()
+        requireCurrent(ports)
+        ports.persist(reservation.copy(choices = result))
         return SmartRunAiState(false, result, id = reservation.token, preparedAtMs = reservation.attemptedAt)
     }
 }

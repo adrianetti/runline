@@ -8,7 +8,7 @@ android
 
 ## Stack
 
-Native Kotlin Android app: Android Views and Material components, private local files, Android LocationManager, and MapLibre Android 11.13.5. Version 0.26.0 (code 35) compiles with SDK 37, targets SDK 34 and supports Android 8.0+. Build tools are AGP 9.5.1, built-in Kotlin with a 2.4.21 override, Gradle 9.9.1 and JDK 17. Runline remains a working name.
+Native Kotlin Android app: Android Views and Material components, private local files, Android LocationManager, and MapLibre Android 11.13.5. Version 0.27.0 (code 36) compiles with SDK 37, targets SDK 34 and supports Android 8.0+. Build tools are AGP 9.5.1, built-in Kotlin with a 2.4.21 override, Gradle 9.9.1 and JDK 17. Runline remains a working name.
 
 ## Users
 
@@ -97,9 +97,13 @@ This supersedes the earlier GPS-only elevation behavior above. Recording/replay 
 Global public Mapzen/AWS tiles complement the IGN regional source. Optional in-app 5 km area preparation uses a recent foreground location and an explicit download action, with conservative transfer-size preview, progress and resume. No user file import, account, subscription or Runline backend is required. A saved area survives app restart; satellite imagery is separate. Latitude ±85° preparation limits and uncertain data remain explicit. Recording is independent of terrain availability.
 
 
+## Session menu and intervals — 0.27
+
+The daily suggestion is a menu, not one answer: an easy run, a long run, a tempo run and an interval session, with the AI's top pick first and marked Recommended, or Rest leading the list when recovery is the pick. The runner taps a row to select it; nothing is selected by default and the Use switch is gone. An interval session is run by time: warm-up, N fast repeats with easy recoveries, cool-down. The phone speaks and vibrates at every change, reports the pace held on each fast repeat, and shows the current part and time left on the island. During it the live AI coach and built-in encouragement stay silent. Recording never depends on any of it. Details: [goals](docs/GOALS.md), [coaching](docs/COACHING.md#interval-sessions).
+
 ## Compact preparation — 0.16
 
-This supersedes earlier preparation/menu descriptions. Record has the activity dropdown, one-tap speaker, options and Start. Voice settings/Test voice and manual goals live in options. Opt-in Daily suggestion joins Live advice and Automatic reviews in AI and its All AI features switch. First idle Run visit per local day loads/generates compact distance/time, optional pace and effort, with an explicit Use switch; disabled/unconfigured AI stays hidden. Durable reservations/results prevent silent repeat paid calls after interruption. History/goal/model/consent changes invalidate advice, with explicit retry. Start snapshots intent independently of speech; recovery/live coaching/reviews retain it, while old recordings have unknown original intent.
+The single suggestion and its Use switch described here were replaced by the 0.27 session menu above. This supersedes earlier preparation/menu descriptions. Record has the activity dropdown, one-tap speaker, options and Start. Voice settings/Test voice and manual goals live in options. Opt-in Daily suggestion joins Live advice and Automatic reviews in AI and its All AI features switch. First idle Run visit per local day loads/generates compact distance/time, optional pace and effort, with an explicit Use switch; disabled/unconfigured AI stays hidden. Durable reservations/results prevent silent repeat paid calls after interruption. History/goal/model/consent changes invalidate advice, with explicit retry. Start snapshots intent independently of speech; recovery/live coaching/reviews retain it, while old recordings have unknown original intent.
 
 Terrain prepares nearby small tiles automatically using an already-granted foreground location and bounded worker/cache work. Settings contains its automatic/Wi-Fi-only/manual preparation/clear controls; temporary files count toward 64 MiB. About reports measured app/terrain storage, repository and consolidated credits, plus cached public GitHub release checks with an amber icon for newer stable APK releases. It links to GitHub without installing anything.
 

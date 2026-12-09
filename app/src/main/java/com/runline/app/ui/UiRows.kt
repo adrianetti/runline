@@ -73,7 +73,7 @@ internal object UiRows {
         setOnCheckedChangeListener { _, value -> changed(value) }
     }
 
-    private fun glyph(
+    fun glyph(
         context: Context,
         icon: Int,
         tint: Int,
@@ -83,11 +83,11 @@ internal object UiRows {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    private fun weighted() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+    fun weighted() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
 
-    private fun square(context: Context) = LinearLayout.LayoutParams(UiText.dp(context, Measure.ICON), UiText.dp(context, Measure.ICON))
+    fun square(context: Context) = LinearLayout.LayoutParams(UiText.dp(context, Measure.ICON), UiText.dp(context, Measure.ICON))
 
-    private fun ripple(context: Context) =
+    fun ripple(context: Context) =
         TypedValue().let { value ->
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
             AppCompatResources.getDrawable(context, value.resourceId)

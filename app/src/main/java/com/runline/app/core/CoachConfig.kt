@@ -17,8 +17,10 @@ data class CoachConfig(
     val paceMaxSecondsPerKm: Int? = null,
     val effortIntent: SmartRunEffort? = null,
     val movingClock: Boolean = true,
+    val intervals: IntervalPlan? = null,
 ) {
     fun isValid(): Boolean {
+        if (intervals != null && (goal != CoachGoal.NONE || !intervals.isValid())) return false
         if ((paceMinSecondsPerKm == null) != (paceMaxSecondsPerKm == null)) return false
         if (paceMinSecondsPerKm != null && paceMaxSecondsPerKm != null &&
             (

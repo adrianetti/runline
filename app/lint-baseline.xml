@@ -300,17 +300,6 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;runs&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;v17_profile_snapshot_volume&quot;>%1$d runs in 28 days · %2$s km/week&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_v17.xml"
-            line="39"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;metres&quot;): This should probably be a plural rather than a string"
         errorLine1="    &lt;string name=&quot;v19_route_profile_description&quot;>Elevation profile from %1$d to %2$d metres&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -2557,38 +2546,6 @@
 
     <issue
         id="DuplicateStrings"
-        message="Duplicate string value `Recovery`, used in `details_routine_recovery` and `v16_recovery`"
-        errorLine1="    &lt;string name=&quot;details_routine_recovery&quot;>Recovery&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_details.xml"
-            line="12"
-            column="5"/>
-        <location
-            file="src/main/res/values/strings_v16.xml"
-            line="7"
-            column="5"
-            message="Duplicates value in `details_routine_recovery`"/>
-    </issue>
-
-    <issue
-        id="DuplicateStrings"
-        message="Duplicate string value `Recuperación`, used in `details_routine_recovery` and `v16_recovery`"
-        errorLine1="    &lt;string name=&quot;details_routine_recovery&quot;>Recuperación&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-es/strings_details.xml"
-            line="12"
-            column="5"/>
-        <location
-            file="src/main/res/values-es/strings_v16.xml"
-            line="7"
-            column="5"
-            message="Duplicates value in `details_routine_recovery`"/>
-    </issue>
-
-    <issue
-        id="DuplicateStrings"
         message="Duplicate string value `Carrera`, used in `details_routine_race` and `export_activity_run`"
         errorLine1="    &lt;string name=&quot;details_routine_race&quot;>Carrera&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -3384,38 +3341,6 @@
             line="33"
             column="5"
             message="Duplicates value in `map_v9_downhill`"/>
-    </issue>
-
-    <issue
-        id="DuplicateStrings"
-        message="Duplicate string value `Constante`, used in `music_steady` and `v16_steady`"
-        errorLine1="    &lt;string name=&quot;music_steady&quot;>Constante&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-es/strings_music.xml"
-            line="26"
-            column="5"/>
-        <location
-            file="src/main/res/values-es/strings_v16.xml"
-            line="8"
-            column="5"
-            message="Duplicates value in `music_steady`"/>
-    </issue>
-
-    <issue
-        id="DuplicateStrings"
-        message="Duplicate string value `Steady`, used in `music_steady` and `v16_steady`"
-        errorLine1="    &lt;string name=&quot;music_steady&quot;>Steady&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_music.xml"
-            line="26"
-            column="5"/>
-        <location
-            file="src/main/res/values/strings_v16.xml"
-            line="8"
-            column="5"
-            message="Duplicates value in `music_steady`"/>
     </issue>
 
     <issue

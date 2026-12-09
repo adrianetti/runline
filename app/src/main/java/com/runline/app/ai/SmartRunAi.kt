@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.AtomicFile
-import com.runline.app.core.SmartRunSuggestion
 import com.runline.app.data.RunStore
 import com.runline.app.i18n.AppLanguage
 import com.runline.app.tracking.TrackingService
@@ -109,48 +108,44 @@ object SmartRunAi {
                         val payload = input()
                         val inputKey = SmartRunAiInput.key(payload) + ":" + epoch
                         var key: String? = null
-                        DailySuggestionWork.execute(
-                            today,
-                            now,
-                            zone,
-                            inputKey,
-                            explicit,
-                            previous,
-                            persist = { write(file, it) },
-                            beforeRequest = {
-                                val network = app.getSystemService(ConnectivityManager::class.java)
-                                if (network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
-                                    throw AiFailure(AiFailure.Reason.NETWORK)
-                                }
-                                key = AiSettings.readKey(app) ?: throw AiFailure(AiFailure.Reason.KEY)
-                            },
-                            request = {
-                                payload.put("context_time_ms", now).put(
-                                    "hours_since_last_completed_run",
-                                    SmartRunAiInput.hoursSinceLastRun(runs.list(), runs::details, now) ?: org.json.JSONObject.NULL,
-                                )
-                                val language =
-                                    if (AppLanguage
-                                            .localizedContext(app)
-                                            .resources.configuration.locales[0]
-                                            .language == "es"
-                                    ) {
-                                        "Spanish"
-                                    } else {
-                                        "English"
-                                    }
-                                SmartRunAiInput.request(
-                                    com.runline.app.diagnostics.Diagnostics
-                                        .provider(app, "smart"),
-                                    requireNotNull(key),
-                                    config,
-                                    language,
-                                    payload,
-                                    ::current,
-                                )
-                            },
-                            isCurrent = { current() && SmartRunAiInput.key(input()) + ":" + epoch == inputKey },
-                        )
+                        val ports =
+                            DailySuggestionWork.Ports(
+                                persist = { write(file, it) },
+                                beforeRequest = {
+                                    val network = app.getSystemService(ConnectivityManager::class.java)
+                                    val capabilities = network.getNetworkCapabilities(network.activeNetwork)
+                                    val online = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                                    if (!online) throw AiFailure(AiFailure.Reason.NETWORK)
+                                    key = AiSettings.readKey(app) ?: throw AiFailure(AiFailure.Reason.KEY)
+                                },
+                                request = {
+                                    payload.put("context_time_ms", now).put(
+                                        "hours_since_last_completed_run",
+                                        SmartRunAiInput.hoursSinceLastRun(runs.list(), runs::details, now) ?: org.json.JSONObject.NULL,
+                                    )
+                                    val language =
+                                        if (AppLanguage
+                                                .localizedContext(app)
+                                                .resources.configuration.locales[0]
+                                                .language == "es"
+                                        ) {
+                                            "Spanish"
+                                        } else {
+                                            "English"
+                                        }
+                                    SmartRunAiInput.request(
+                                        com.runline.app.diagnostics.Diagnostics
+                                            .provider(app, "smart"),
+                                        requireNotNull(key),
+                                        config,
+                                        language,
+                                        payload,
+                                        ::current,
+                                    )
+                                },
+                                isCurrent = { current() && SmartRunAiInput.key(input()) + ":" + epoch == inputKey },
+                            )
+                        DailySuggestionWork.execute(DailySuggestionWork.Attempt(today, now, zone, inputKey, explicit), previous, ports)
                     }
                 synchronized(lock) {
                     if (generation == token) state = result.getOrElse { SmartRunAiState(false, failure = (it as? AiFailure)?.reason ?: AiFailure.Reason.RESPONSE) }
