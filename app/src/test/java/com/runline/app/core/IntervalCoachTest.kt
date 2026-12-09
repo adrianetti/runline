@@ -134,6 +134,39 @@ class IntervalCoachTest {
         assertFalse(coach.structured)
     }
 
+    @Test fun aGpsGapOrPauseInsideARepeatLeavesItUnmeasured() {
+        val coach = IntervalCoach(plan)
+        var meters = 0.0
+        val heard =
+            (0..900).mapNotNull { second ->
+                if (second > 0) meters += fastWhenWorking(second)
+                coach.update(second * 1_000L, meters, if (second >= 360) 1 else IntervalCoach.CONTINUOUS)
+            }
+        assertNull((heard[2] as IntervalCue.Recovery).repeatPaceSeconds)
+        assertEquals(250.0, (heard[4] as IntervalCue.Cooldown).repeatPaceSeconds!!, 0.001)
+        assertEquals(250.0, (heard[5] as IntervalCue.Done).averagePaceSeconds!!, 0.001)
+    }
+
+    @Test fun aRepeatThatStartsOrEndsWithoutAFreshFixIsNotMeasured() {
+        val unlocated = IntervalCoach(plan)
+        var meters = 0.0
+        val started =
+            (0..900).mapNotNull { second ->
+                if (second > 0) meters += fastWhenWorking(second)
+                unlocated.update(second * 1_000L, meters, IntervalCoach.CONTINUOUS.takeIf { second !in 295..305 })
+            }
+        assertNull((started[2] as IntervalCue.Recovery).repeatPaceSeconds)
+        val lost = IntervalCoach(plan)
+        meters = 0.0
+        val ended =
+            (0..900).mapNotNull { second ->
+                if (second > 0) meters += fastWhenWorking(second)
+                lost.update(second * 1_000L, meters, IntervalCoach.CONTINUOUS.takeIf { second !in 415..425 })
+            }
+        assertNull((ended[2] as IntervalCue.Recovery).repeatPaceSeconds)
+        assertEquals(250.0, (ended[4] as IntervalCue.Cooldown).repeatPaceSeconds!!, 0.001)
+    }
+
     @Test fun aClockJumpOverSeveralStepsCuesOnlyTheCurrentOne() {
         val coach = IntervalCoach(plan)
         coach.update(0, 0.0)

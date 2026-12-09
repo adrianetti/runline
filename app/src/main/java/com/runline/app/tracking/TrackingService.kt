@@ -896,16 +896,25 @@ class TrackingService :
         }
     }
 
-    private fun updateIntervals(run: RunSession): Boolean {
+    private fun updateIntervals(
+        run: RunSession,
+        fresh: Boolean,
+    ): Boolean {
         val series = intervalCoach?.takeIf { mode == RecordingStatus.RECORDING } ?: return false
-        series.update(run.activeDurationMs, coachEngine?.coveredMeters ?: 0.0)?.let(::intervalCue)
+        val segment =
+            run.points
+                .lastOrNull()
+                ?.segment
+                ?.takeIf { fresh }
+        series.update(run.activeDurationMs, coachEngine?.coveredMeters ?: 0.0, segment)?.let(::intervalCue)
         return series.structured
     }
 
     private fun coachable(
         run: RunSession,
         stopped: Long?,
-    ) = !updateIntervals(run) && mode == RecordingStatus.RECORDING && stopped == null
+        fresh: Boolean,
+    ) = !updateIntervals(run, fresh) && mode == RecordingStatus.RECORDING && stopped == null
 
     private fun audible(cue: com.runline.app.core.CoachCue?) = cue?.takeUnless { intervalCoach?.silences(it) == true }
 
@@ -1110,7 +1119,7 @@ class TrackingService :
             val heard = coachEngine?.update(run, mode == RecordingStatus.RECORDING, fresh, stopped)
             coachEngine?.situation?.let { coachSpeech?.updateSituation(it) }
             val terrain = coachEngine?.situation?.terrain ?: com.runline.app.core.CoachTerrain.UNKNOWN
-            val coached = coachable(run, stopped)
+            val coached = coachable(run, stopped, fresh)
             val cue = audible(heard)
             val live = aiCoach?.takeIf { it.leading && coached }
             when {

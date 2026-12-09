@@ -41,6 +41,7 @@ class IntervalCoach(
     private data class Mark(
         val activeMs: Long,
         val meters: Double,
+        val segment: Int,
     )
 
     @Volatile
@@ -56,15 +57,18 @@ class IntervalCoach(
     fun update(
         activeMs: Long,
         distanceMeters: Double,
+        segment: Int? = CONTINUOUS,
     ): IntervalCue? {
         val previous = moment
         val now = plan.at(activeMs)
         moment = now
+        if (workStart?.segment != segment) workStart = null
         val entered = if (previous == null) activeMs <= OPENING_WINDOW_MS else now.step != previous.step
         if (!entered) return null
         val pace = if (previous?.phase == IntervalPhase.WORK) repeatPace(activeMs, distanceMeters) else null
         pace?.let(paces::add)
-        workStart = Mark(activeMs, distanceMeters).takeIf { now.phase == IntervalPhase.WORK && now.elapsedMs <= ON_TIME_MS }
+        val onTime = now.phase == IntervalPhase.WORK && now.elapsedMs <= ON_TIME_MS
+        workStart = segment?.takeIf { onTime }?.let { Mark(activeMs, distanceMeters, it) }
         return cue(now, pace)
     }
 
@@ -94,6 +98,7 @@ class IntervalCoach(
     companion object {
         const val OPENING_WINDOW_MS = 20_000L
         const val ON_TIME_MS = 5_000L
+        const val CONTINUOUS = 0
         private const val MS_PER_SECOND = 1_000L
         private const val MIN_REPEAT_METERS = 20.0
         private val PLAUSIBLE_PACE_SECONDS = 120.0..900.0

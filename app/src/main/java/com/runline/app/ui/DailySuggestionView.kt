@@ -130,8 +130,8 @@ internal class DailySuggestionView(
         state: SmartRunAiState,
         choices: SmartRunChoices,
     ): SmartRunSuggestion? =
-        selectedKind(state)?.let(choices::option)
-            ?: choices.option(choices.topPick)?.takeIf { state.id != null && preparation.expandedSuggestionId == state.id }
+        choices.option(choices.topPick)?.takeIf { state.id != null && preparation.expandedSuggestionId == state.id }
+            ?: selectedKind(state)?.let(choices::option)
 
     private fun row(
         state: SmartRunAiState,
@@ -166,6 +166,7 @@ internal class DailySuggestionView(
             } else {
                 SessionIntent(SmartRunGoal.toCoachConfig(option, CoachConfig()), SMART, id, kind = option.kind)
             }
+        preparation.expandedSuggestionId = null
         preparation.scrollY = scroller?.scrollY
         onSelectionChanged()
     }
