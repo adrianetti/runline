@@ -203,6 +203,7 @@ class CoachEngine(
     private var count = 0
     private var lastPoint: RunPoint? = null
     private var distance = 0.0
+    val coveredMeters: Double get() = distance
     private val recent = ArrayDeque<Pair<RunPoint, Double>>()
     private var laps = LapTracker()
     private var lapCount = 0

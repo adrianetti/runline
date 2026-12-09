@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SmartRunGoalTest {
+    private val plan = IntervalPlan(warmupSeconds = 600, repeats = 6, workSeconds = 120, recoverySeconds = 90, cooldownSeconds = 600)
+
     private fun distance(target: Double = 5.0) =
         SmartRunSuggestion(
             SmartRunGoalType.DISTANCE,
@@ -125,5 +127,105 @@ class SmartRunGoalTest {
             assertTrue(SmartRunGoal.validate(example))
             assertTrue(SmartRunGoal.toCoachConfig(example, CoachConfig()).isValid())
         }
+    }
+
+    private fun series() =
+        SmartRunSuggestion(
+            SmartRunGoalType.TIME,
+            SmartRunEffort.STEADY,
+            paceMinSecondsPerKm = 285,
+            paceMaxSecondsPerKm = 300,
+            durationMinutes = plan.totalMinutes,
+            rationale = "Recent runs were all comfortable and similar.",
+            kind = SmartRunKind.INTERVALS,
+            intervals = plan,
+        )
+
+    private fun tempo() =
+        SmartRunSuggestion(
+            SmartRunGoalType.TIME,
+            SmartRunEffort.STEADY,
+            durationMinutes = 30.0,
+            rationale = "Steady.",
+            kind = SmartRunKind.TEMPO,
+        )
+
+    private fun resting() = SmartRunSuggestion(SmartRunGoalType.REST, rationale = "Rest today.", kind = SmartRunKind.REST)
+
+    private fun menu(topPick: SmartRunKind = SmartRunKind.EASY) =
+        SmartRunChoices(
+            listOf(
+                distance().copy(kind = SmartRunKind.EASY),
+                distance(12.0).copy(kind = SmartRunKind.LONG),
+                tempo(),
+                series(),
+            ) + listOfNotNull(resting().takeIf { topPick == SmartRunKind.REST }),
+            topPick,
+        )
+
+    @Test fun seriesSuggestionNeedsItsKindAValidStructureAndTheDerivedDuration() {
+        assertTrue(SmartRunGoal.validate(series()))
+        assertTrue(SmartRunGoal.validate(series().copy(paceMinSecondsPerKm = null, paceMaxSecondsPerKm = null)))
+        for (invalid in listOf(
+            series().copy(kind = SmartRunKind.TEMPO),
+            series().copy(kind = null),
+            series().copy(intervals = null),
+            series().copy(goalType = SmartRunGoalType.DISTANCE_TIME),
+            series().copy(durationMinutes = 40.0),
+            series().copy(intervals = plan.copy(repeats = 1)),
+            series().copy(intervals = plan.copy(paceMinSecondsPerKm = 285, paceMaxSecondsPerKm = 300)),
+            series().copy(paceMinSecondsPerKm = 300, paceMaxSecondsPerKm = 285),
+            distance().copy(kind = SmartRunKind.REST),
+            SmartRunSuggestion(SmartRunGoalType.REST, rationale = "Rest today.", kind = SmartRunKind.EASY),
+        )) {
+            assertFalse(invalid.toString(), SmartRunGoal.validate(invalid))
+        }
+    }
+
+    @Test fun seriesBecomesAGoalFreeSessionThatCarriesItsStructureAndFastPaceBand() {
+        val distance = CoachConfig(enabled = false, goal = CoachGoal.DISTANCE, distanceKm = 9.0)
+        val base = distance.copy(paceMinSecondsPerKm = 330, paceMaxSecondsPerKm = 360, effortIntent = SmartRunEffort.EASY)
+        val config = SmartRunGoal.toCoachConfig(series(), base)
+        assertEquals(CoachGoal.NONE, config.goal)
+        assertFalse(config.enabled)
+        assertNull(config.paceMinSecondsPerKm)
+        assertNull(config.paceMaxSecondsPerKm)
+        assertNull(config.effortIntent)
+        assertEquals(plan.copy(paceMinSecondsPerKm = 285, paceMaxSecondsPerKm = 300), config.intervals)
+        assertTrue(config.isValid())
+        assertNull(SmartRunGoal.toCoachConfig(distance().copy(kind = SmartRunKind.EASY), config).intervals)
+    }
+
+    @Test fun menuHoldsExactlyOneOptionOfEachRunnableKind() {
+        assertTrue(SmartRunGoal.validate(menu()))
+        for (pick in SmartRunGoal.RUNNABLE_KINDS) assertTrue(SmartRunGoal.validate(menu(pick)))
+        val options = menu().options
+        for (invalid in listOf(
+            menu().copy(options = options.dropLast(1)),
+            menu().copy(options = options + options.first()),
+            menu().copy(options = options.dropLast(1) + options.first()),
+            menu().copy(options = options.map { if (it.kind == SmartRunKind.LONG) it.copy(kind = null) else it }),
+            menu().copy(options = options.map { if (it.kind == SmartRunKind.EASY) it.copy(rationale = "") else it }),
+        )) {
+            assertFalse(SmartRunGoal.validate(invalid))
+        }
+    }
+
+    @Test fun restIsOfferedOnlyAsTheTopPick() {
+        val resting = menu(SmartRunKind.REST)
+        assertTrue(SmartRunGoal.validate(resting))
+        assertEquals(5, resting.options.size)
+        assertFalse(SmartRunGoal.validate(resting.copy(topPick = SmartRunKind.EASY)))
+        assertFalse(SmartRunGoal.validate(menu().copy(topPick = SmartRunKind.REST)))
+    }
+
+    @Test fun topPickLeadsTheMenuAndTheRestKeepTheirFixedOrder() {
+        assertEquals(
+            listOf(SmartRunKind.INTERVALS, SmartRunKind.EASY, SmartRunKind.LONG, SmartRunKind.TEMPO),
+            menu(SmartRunKind.INTERVALS).copy(options = menu().options.reversed()).ordered.map { it.kind },
+        )
+        assertEquals(SmartRunKind.REST, menu(SmartRunKind.REST).ordered.first().kind)
+        assertEquals(series(), menu().option(SmartRunKind.INTERVALS))
+        assertNull(menu().option(SmartRunKind.REST))
     }
 }

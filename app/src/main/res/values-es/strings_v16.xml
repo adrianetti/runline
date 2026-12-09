@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="v16_daily">Sugerencia diaria</string>
-    <string name="v16_use">Usar</string>
     <string name="v16_rest">Descanso</string>
     <string name="v16_easy">Suave</string>
-    <string name="v16_recovery">Recuperación</string>
-    <string name="v16_steady">Constante</string>
     <string name="v16_distance">%1$s km</string>
     <string name="v16_minutes">%1$s min</string>
     <string name="v16_retry_suggestion">Actualizar sugerencia</string>
@@ -28,7 +25,6 @@
     <string name="v16_terrain_cache">%1$s · límite de 64 MiB</string>
     <string name="v16_session_goal_fixed">Objetivo de esta actividad</string>
     <string name="v161_recommended">Recomendado</string>
-    <string name="v161_explain">¿Por qué esta recomendación?</string>
     <string name="v161_prepared_at">Análisis de las %1$s</string>
     <string name="v161_link_unavailable">Ninguna app puede abrir este enlace</string>
 </resources>

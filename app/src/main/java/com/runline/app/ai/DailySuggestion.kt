@@ -1,5 +1,6 @@
 package com.runline.app.ai
 
+import com.runline.app.core.SmartRunChoices
 import com.runline.app.core.SmartRunSuggestion
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,7 +12,7 @@ data class DailySuggestion(
     val attemptedAt: Long,
     val inputKey: String,
     val token: String,
-    val suggestion: SmartRunSuggestion? = null,
+    val choices: SmartRunChoices? = null,
     val attemptedDays: List<String> = listOf(day),
 ) {
     fun canAutomaticallyRequest(
@@ -24,20 +25,24 @@ data class DailySuggestion(
 
     fun json() =
         JSONObject()
-            .put("version", 1)
+            .put("version", VERSION)
             .put("day", day)
             .put("zone", zone)
             .put("attempted_at", attemptedAt)
             .put("input_key", inputKey)
             .put("token", token)
             .put("days", JSONArray(attemptedDays.takeLast(14)))
-            .put("result", suggestion?.let(::suggestionJson) ?: JSONObject.NULL)
+            .put("result", choices?.let(SmartRunMenu::json) ?: JSONObject.NULL)
 
     companion object {
+        private const val VERSION = 2
+        private const val SINGLE_RESULT_VERSION = 1
+
         fun parse(text: String): DailySuggestion {
             require(text.length <= 16000)
             val j = JSONObject(text)
-            require(j.getInt("version") == 1)
+            val version = j.getInt("version")
+            require(version in SINGLE_RESULT_VERSION..VERSION)
             LocalDate.parse(j.getString("day"))
             val days = j.getJSONArray("days")
             require(days.length() in 1..14)
@@ -47,7 +52,7 @@ data class DailySuggestion(
                 j.getLong("attempted_at"),
                 j.getString("input_key"),
                 j.getString("token"),
-                j.optJSONObject("result")?.let { SmartRunAiInput.parse(it.toString()) },
+                j.optJSONObject("result")?.takeIf { version == VERSION }?.let { SmartRunMenu.parse(it.toString()) },
                 (0 until days.length()).map { days.getString(it).also(LocalDate::parse) },
             )
         }

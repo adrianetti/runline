@@ -31,10 +31,15 @@ import com.runline.app.R
 import com.runline.app.ai.AiActivityCompletion
 import com.runline.app.ai.AiRunCoach
 import com.runline.app.coaching.CoachSpeech
+import com.runline.app.coaching.IntervalSpeech
 import com.runline.app.coaching.VoiceCoachSettings
 import com.runline.app.core.ActivityType
 import com.runline.app.core.CoachConfig
 import com.runline.app.core.CoachEngine
+import com.runline.app.core.IntervalCoach
+import com.runline.app.core.IntervalCue
+import com.runline.app.core.IntervalPlan
+import com.runline.app.core.IntervalScript
 import com.runline.app.core.RunMetrics
 import com.runline.app.core.RunPoint
 import com.runline.app.core.RunSession
@@ -58,6 +63,7 @@ data class TrackingState(
     val messageRes: Int? = null,
     val stoppedSinceMs: Long? = null,
     val route: LiveRoute? = null,
+    val intervals: IntervalPlan? = null,
 ) {
     fun localized(context: Context): TrackingState =
         messageRes?.let {
@@ -100,6 +106,8 @@ class TrackingService :
     private var coachEngine: CoachEngine? = null
     private var coachSpeech: CoachSpeech? = null
     private var aiCoach: AiRunCoach? = null
+    private var intervalCoach: IntervalCoach? = null
+    private var intervalRunId: String? = null
     private var music: com.runline.app.music.RunMusic? = null
     private var stillness =
         com.runline.app.core
@@ -589,6 +597,7 @@ class TrackingService :
                             routeProgress?.let { p -> routeGuidance?.view(p.doneMeters) },
                         )
                     },
+                intervals = intervalCoach?.plan?.takeIf { current?.id == intervalRunId },
             ).localized(this)
         ; cached = published
     }
@@ -765,16 +774,7 @@ class TrackingService :
                 }
             }
         if (cue is com.runline.app.core.RouteCue.Turn && cue.now) {
-            runCatching {
-                val vibrator =
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        getSystemService(android.os.VibratorManager::class.java).defaultVibrator
-                    } else {
-                        @Suppress("DEPRECATION")
-                        getSystemService(android.os.Vibrator::class.java)
-                    }
-                vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 60, 90, 60), -1))
-            }
+            vibrate(longArrayOf(0, 60, 90, 60))
         }
         coachSpeech?.speakRoute(key, text, priority) { published.status == RecordingStatus.RECORDING && guidance.stillAhead(cue) }
     }
@@ -836,16 +836,7 @@ class TrackingService :
                     return
                 }
             }
-        runCatching {
-            val vibrator =
-                if (Build.VERSION.SDK_INT >= 31) {
-                    getSystemService(android.os.VibratorManager::class.java).defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService(android.os.Vibrator::class.java)
-                }
-            vibrator.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
-        }
+        vibrate(pattern)
         val state = progress.state
         coachSpeech?.speakRoute(key.first, text, key.second) { published.status == RecordingStatus.RECORDING && routeState == state }
         if (state == com.runline.app.core.RouteState.OFF_ROUTE) showRouteAlert(text) else cancelRouteAlert()
@@ -875,6 +866,15 @@ class TrackingService :
     }
 
     private fun wrongWayAlert() {
+        vibrate(longArrayOf(0, 250, 150, 250, 150, 250))
+        val text = tr(R.string.v21_route_wrong_way)
+        coachSpeech?.speakRoute("wrong-way", text, com.runline.app.core.CoachSpeechPriority.NAVIGATION) {
+            published.status == RecordingStatus.RECORDING && routeWrongWay
+        }
+        showRouteAlert(text)
+    }
+
+    private fun vibrate(pattern: LongArray) {
         runCatching {
             val vibrator =
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -883,13 +883,41 @@ class TrackingService :
                     @Suppress("DEPRECATION")
                     getSystemService(android.os.Vibrator::class.java)
                 }
-            vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250, 150, 250), -1))
+            vibrator.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
         }
-        val text = tr(R.string.v21_route_wrong_way)
-        coachSpeech?.speakRoute("wrong-way", text, com.runline.app.core.CoachSpeechPriority.NAVIGATION) {
-            published.status == RecordingStatus.RECORDING && routeWrongWay
+    }
+
+    private fun intervalCue(cue: IntervalCue) {
+        vibrate(IntervalScript.pulse(cue).toLongArray())
+        val coach = intervalCoach
+        val text = IntervalSpeech.text(this, cue)
+        coachSpeech?.speakRoute("interval-${cue.step}", text, com.runline.app.core.CoachSpeechPriority.NAVIGATION) {
+            published.status == RecordingStatus.RECORDING && intervalCoach === coach && coach?.moment?.step == cue.step
         }
-        showRouteAlert(text)
+    }
+
+    private fun updateIntervals(run: RunSession): Boolean {
+        val series = intervalCoach?.takeIf { mode == RecordingStatus.RECORDING } ?: return false
+        series.update(run.activeDurationMs, coachEngine?.coveredMeters ?: 0.0)?.let(::intervalCue)
+        return series.structured
+    }
+
+    private fun coachable(
+        run: RunSession,
+        stopped: Long?,
+    ) = !updateIntervals(run) && mode == RecordingStatus.RECORDING && stopped == null
+
+    private fun audible(cue: com.runline.app.core.CoachCue?) = cue?.takeUnless { intervalCoach?.silences(it) == true }
+
+    private fun intervalCoachFor(plan: IntervalPlan?) {
+        val id = current?.id
+        if (plan == null || id == null) {
+            intervalCoach = null
+            intervalRunId = null
+        } else if (intervalCoach?.plan != plan || intervalRunId != id) {
+            intervalCoach = IntervalCoach(plan)
+            intervalRunId = id
+        }
     }
 
     private fun showRouteAlert(text: String) {
@@ -1029,6 +1057,7 @@ class TrackingService :
             }
             aiCoach?.refresh()
             coachSpeech?.invalidatePending()
+            intervalCoachFor(next.intervals)
             if (next != coachConfig || coachEngine == null || autoPause != RecordingSettings.autoPause(this)) {
                 autoPause = RecordingSettings.autoPause(this)
                 coachConfig = next
@@ -1051,7 +1080,8 @@ class TrackingService :
                     )
                 coachSpeech?.reset()
             }
-            if ((next.enabled || routeFollower != null) && mode == RecordingStatus.RECORDING) {
+            val speaks = next.enabled || routeFollower != null || intervalCoach != null
+            if (speaks && mode == RecordingStatus.RECORDING) {
                 if (coachSpeech == null) {
                     coachSpeech =
                         CoachSpeech(this, onDiagnostic = { event, text, source, cue, situation ->
@@ -1077,10 +1107,12 @@ class TrackingService :
             val run = snapshotRun() ?: return
             val fresh = accuracy != null && lastLocationElapsed > 0 && !isGpsStale()
             val stopped = stoppedSince()
-            val cue = coachEngine?.update(run, mode == RecordingStatus.RECORDING, fresh, stopped)
+            val heard = coachEngine?.update(run, mode == RecordingStatus.RECORDING, fresh, stopped)
             coachEngine?.situation?.let { coachSpeech?.updateSituation(it) }
             val terrain = coachEngine?.situation?.terrain ?: com.runline.app.core.CoachTerrain.UNKNOWN
-            val live = aiCoach?.takeIf { it.leading && mode == RecordingStatus.RECORDING && stopped == null }
+            val coached = coachable(run, stopped)
+            val cue = audible(heard)
+            val live = aiCoach?.takeIf { it.leading && coached }
             when {
                 cue == null -> {
                     Unit
@@ -1101,7 +1133,7 @@ class TrackingService :
                     coachSpeech?.speak(cue)
                 }
             }
-            if (coachConfig.enabled && mode == RecordingStatus.RECORDING && stopped == null) aiCoach?.update(run, fresh, coachConfig, terrain)
+            if (coachConfig.enabled && coached) aiCoach?.update(run, fresh, coachConfig, terrain)
         }
     }
 

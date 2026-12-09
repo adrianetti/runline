@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="v16_daily">Daily suggestion</string>
-    <string name="v16_use">Use</string>
     <string name="v16_rest">Rest</string>
     <string name="v16_easy">Easy</string>
-    <string name="v16_recovery">Recovery</string>
-    <string name="v16_steady">Steady</string>
     <string name="v16_distance">%1$s km</string>
     <string name="v16_minutes">%1$s min</string>
     <string name="v16_retry_suggestion">Refresh suggestion</string>
@@ -28,7 +25,6 @@
     <string name="v16_terrain_cache">%1$s · 64 MiB limit</string>
     <string name="v16_session_goal_fixed">Session goal</string>
     <string name="v161_recommended">Recommended</string>
-    <string name="v161_explain">Why this recommendation?</string>
     <string name="v161_prepared_at">Analysis from %1$s</string>
     <string name="v161_link_unavailable">No app can open this link</string>
 </resources>

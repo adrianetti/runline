@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="v27_kind_intervals">Series</string>
+    <string name="v27_structure">%1$d × %2$s / %3$s</string>
+    <string name="v27_phase_warmup">Calentamiento</string>
+    <string name="v27_phase_fast">Rápido</string>
+    <string name="v27_phase_cooldown">Enfriamiento</string>
+    <string name="v27_phase_repeat">%1$s %2$d/%3$d</string>
+    <string name="v27_say_session">Sesión de series. Calienta suave %1$s. Después, %2$s repeticiones: %3$s rápido, %4$s suave.</string>
+    <string name="v27_say_fast">Rápido ahora. Repetición %1$s de %2$s. %3$s.</string>
+    <string name="v27_say_fast_last">Última repetición. Rápido ahora. %1$s.</string>
+    <string name="v27_say_target">Objetivo: %1$s.</string>
+    <string name="v27_say_target_band">Objetivo: de %1$s a %2$s por kilómetro.</string>
+    <string name="v27_say_easy">Suave ahora. %1$s.</string>
+    <string name="v27_say_repeat_pace">Esa repetición: %1$s.</string>
+    <string name="v27_say_cooldown">Repeticiones terminadas. Trota suave %1$s para enfriar.</string>
+    <string name="v27_say_done">Sesión de series completada.</string>
+    <string name="v27_say_average">Ritmo medio de las repeticiones: %1$s.</string>
+    <string name="v27_say_length">%1$s %2$s</string>
+    <string name="v27_say_second">1 segundo</string>
+    <string name="v27_say_seconds">%1$s segundos</string>
+</resources>

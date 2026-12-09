@@ -6,7 +6,9 @@ An open-source Android app for runs, walks and hikes. GPS recording, local histo
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
+**New in 0.27:** interval sessions and a choice of what to run. The daily suggestion now offers an easy run, a long run, a tempo run and an interval session, with the AI's top pick marked; tap the one you want. Pick intervals and the phone runs the session by time: it says and vibrates "fast" and "easy" for each repeat, counts them, and tells you the pace you held on each one. [Goals](docs/GOALS.md), [interval sessions](docs/COACHING.md#interval-sessions).
+
+**In 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
 
 **In 0.25:** a live coach tuned by a council of runners. It judges your pace against today's plan, notices walk breaks, stops and GPS gaps, and checks every number before speaking. [AI](docs/AI.md#live-coach), [how it was measured](docs/COACH-EVAL.md).
 

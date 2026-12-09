@@ -1,5 +1,6 @@
 package com.runline.app.core
 
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -50,6 +51,63 @@ class SessionIntentTest {
             try {
                 SessionIntent.parse(json.toString())
                 fail()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @Test fun seriesSessionRoundTripsWithItsKindStructureAndFastPaceBand() {
+        val plan = IntervalPlan(600, 6, 120, 90, 600, paceMinSecondsPerKm = 285, paceMaxSecondsPerKm = 300)
+        val intent = SessionIntent(CoachConfig(intervals = plan), "smart", "daily-123", kind = SmartRunKind.INTERVALS)
+        val saved = SessionIntent.parse(intent.json().toString())
+        assertEquals(intent, saved)
+        assertEquals(SmartRunKind.INTERVALS, saved.kind)
+        for (voice in listOf(false, true)) {
+            val paced = CoachConfig(enabled = voice, paceMinSecondsPerKm = 330, paceMaxSecondsPerKm = 360)
+            val preferences = paced.copy(goal = CoachGoal.DISTANCE, distanceKm = 10.0)
+            val applied = saved.applyTo(preferences)
+            assertEquals(voice, applied.enabled)
+            assertEquals(CoachGoal.NONE, applied.goal)
+            assertEquals(plan, applied.intervals)
+            assertNull(applied.paceMinSecondsPerKm)
+            assertTrue(applied.isValid())
+        }
+    }
+
+    @Test fun ordinarySessionsCarryTheirKindAndNoSeriesStructure() {
+        val tempo = SessionIntent(CoachConfig(goal = CoachGoal.TIME, targetMinutes = 30.0), "smart", "daily-123", kind = SmartRunKind.TEMPO)
+        val saved = SessionIntent.parse(tempo.json().toString())
+        assertEquals(SmartRunKind.TEMPO, saved.kind)
+        assertNull(saved.goal.intervals)
+        assertNull(saved.applyTo(CoachConfig(intervals = IntervalPlan(0, 2, 60, 60, 0))).intervals)
+        assertNull(SessionIntent.parse(SessionIntent.free().json().toString()).kind)
+    }
+
+    @Test fun intentSavedBeforeSeriesExistedStillLoads() {
+        val old = SessionIntent(CoachConfig(goal = CoachGoal.DISTANCE, distanceKm = 7.0), "smart", "daily-123").json()
+        old.remove("kind")
+        old.remove("intervals")
+        val saved = SessionIntent.parse(old.toString())
+        assertNull(saved.kind)
+        assertNull(saved.goal.intervals)
+        assertEquals(7.0, saved.goal.distanceKm, 0.0)
+    }
+
+    @Test fun seriesCannotCombineWithAnotherGoalOrAnUnrepresentableStructure() {
+        val plan = IntervalPlan(600, 6, 120, 90, 600)
+        assertTrue(CoachConfig(intervals = plan).isValid())
+        assertFalse(CoachConfig(goal = CoachGoal.DISTANCE, distanceKm = 5.0, intervals = plan).isValid())
+        assertFalse(CoachConfig(intervals = plan.copy(repeats = 1)).isValid())
+        val valid = SessionIntent(CoachConfig(intervals = plan), "smart", "daily-123", kind = SmartRunKind.INTERVALS).json()
+        for (json in listOf(
+            JSONObject(valid.toString()).put("goal", "TIME"),
+            JSONObject(valid.toString()).put("intervals", plan.json().put("repeats", 400)),
+            JSONObject(valid.toString()).put("intervals", "six by two"),
+            JSONObject(valid.toString()).put("kind", "SPRINT"),
+        )) {
+            try {
+                SessionIntent.parse(json.toString())
+                fail(json.toString())
             } catch (_: Exception) {
             }
         }

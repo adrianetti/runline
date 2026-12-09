@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="v27_kind_intervals">@string/details_routine_intervals</string>
+    <string name="v27_structure">%1$d × %2$s / %3$s</string>
+    <string name="v27_phase_warmup">Warm-up</string>
+    <string name="v27_phase_fast">Fast</string>
+    <string name="v27_phase_cooldown">Cool-down</string>
+    <string name="v27_phase_repeat">%1$s %2$d/%3$d</string>
+    <string name="v27_say_session">Interval session. Warm up easy for %1$s. Then %2$s repeats: %3$s fast, %4$s easy.</string>
+    <string name="v27_say_fast">Fast now. Repeat %1$s of %2$s. %3$s.</string>
+    <string name="v27_say_fast_last">Last repeat. Fast now. %1$s.</string>
+    <string name="v27_say_target">Target: %1$s.</string>
+    <string name="v27_say_target_band">Target: %1$s to %2$s per kilometre.</string>
+    <string name="v27_say_easy">Easy now. %1$s.</string>
+    <string name="v27_say_repeat_pace">That repeat: %1$s.</string>
+    <string name="v27_say_cooldown">Repeats done. Cool down easy for %1$s.</string>
+    <string name="v27_say_done">Interval session complete.</string>
+    <string name="v27_say_average">Average fast pace: %1$s.</string>
+    <string name="v27_say_length">%1$s %2$s</string>
+    <string name="v27_say_second">1 second</string>
+    <string name="v27_say_seconds">%1$s seconds</string>
+</resources>
