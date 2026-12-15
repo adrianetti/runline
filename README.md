@@ -6,7 +6,9 @@ An open-source Android app for runs, walks and hikes. GPS recording, local histo
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
+**New in 0.26.1:** every Claude model is in the AI model dropdowns: Haiku 5.5 and 4.5, Sonnet 5.5, 5 and 4.6, Opus 5.5, 5, 4.8, 4.7 and 4.6, and Fable 5.2, 5.1 and 5. Pick Fable 5.2 for reviews and Smart goals without typing its ID. [AI](docs/AI.md).
+
+**In 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
 
 **In 0.25:** a live coach tuned by a council of runners. It judges your pace against today's plan, notices walk breaks, stops and GPS gaps, and checks every number before speaking. [AI](docs/AI.md#live-coach), [how it was measured](docs/COACH-EVAL.md).
 

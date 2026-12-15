@@ -32,6 +32,26 @@ class AiProviderCatalogTest {
         assertNull(AiProviderCatalog.find("openai"))
     }
 
+    @Test fun everyCurrentAnthropicFamilyIsAPresetWithAValidUniqueId() {
+        val models = AiProviderCatalog.find(AiProviderCatalog.ANTHROPIC)!!.models
+        val ids = models.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(models.size, models.map { it.name }.toSet().size)
+        assertTrue(ids.all { AiConfig.validModel(it) })
+        for (family in listOf("haiku", "sonnet", "opus", "fable")) {
+            assertTrue(family, ids.any { it.startsWith("claude-$family-") })
+        }
+        assertTrue(ids.containsAll(listOf("claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")))
+    }
+
+    @Test fun aModelSavedAsCustomBeforeItBecameAPresetNowSelectsThePreset() {
+        val provider = AiProviderCatalog.find(AiProviderCatalog.ANTHROPIC)!!
+        val index = provider.presetIndex("claude-opus-5-5")
+        assertTrue(index >= 0)
+        assertEquals("Opus 5.5", provider.models[index].name)
+        assertEquals("Fable 5.2", provider.models[provider.presetIndex("claude-fable-5-2")].name)
+    }
+
     @Test fun invalidCustomIdsAndIntervalsCannotBecomeReady() {
         for (model in listOf("", "claude-model?key=bad", "https://example.com", "claude-" + "a".repeat(101))) {
             assertFalse(AiConfig(enabled = true, liveModel = model).isReady(hasKey = true))

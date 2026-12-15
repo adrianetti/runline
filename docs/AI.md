@@ -18,7 +18,7 @@ Activity summaries can include type, active/GPS-observed time, distance, pace, e
 
 Saving or clearing the goal/profile invalidates stale AI responses and clears recent spoken-context memory. Settings/key changes also invalidate pending work. The model is instructed not to quote health notes aloud; this instruction is not a guarantee of model behavior.
 
-The app's defaults are `claude-haiku-5-5` for live advice and `claude-sonnet-5-5` for reviews and Smart goals. Dropdowns offer preset and Custom model IDs without fetching a model list. Messages use `/v1/messages`, API version `2026-10-21` and Bearer authorization. Errors map to local messages without echoing response bodies or credentials. Model availability and account access still depend on Anthropic. See the [model catalog](https://platform.claude.com/docs/en/models/overview) and [Messages API](https://platform.claude.com/docs/en/api/messages/create).
+The app's defaults are `claude-haiku-5-5` for live advice and `claude-sonnet-5-5` for reviews and Smart goals. Dropdowns list every Claude model open to all accounts (Haiku 5.5 and 4.5; Sonnet 5.5, 5 and 4.6; Opus 5.5, 5, 4.8, 4.7 and 4.6; Fable 5.2, 5.1 and 5) plus a Custom model ID, without fetching a model list. A model saved earlier as a custom ID that is now in the list shows as that preset. Messages use `/v1/messages`, API version `2026-10-21` and Bearer authorization. Errors map to local messages without echoing response bodies or credentials. Model availability and account access still depend on Anthropic. See the [model catalog](https://platform.claude.com/docs/en/models/overview) and [Messages API](https://platform.claude.com/docs/en/api/messages/create).
 
 ## Live coach
 
