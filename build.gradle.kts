@@ -1,6 +1,6 @@
 buildscript {
     dependencies {
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
         classpath(platform("org.bouncycastle:bc-jdk18on-bom:1.87"))
         constraints {
             add("classpath", "com.google.guava:guava:33.8.0-jre") {
