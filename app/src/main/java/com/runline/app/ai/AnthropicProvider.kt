@@ -2,8 +2,13 @@ package com.runline.app.ai
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 interface CoachAiProvider {
     val rewrites: Int get() = 1
@@ -67,7 +72,34 @@ fun interface AiTransport {
 class AiFailure(
     val reason: Reason,
 ) : Exception(reason.name) {
-    enum class Reason { KEY, MODEL, RATE_LIMIT, NETWORK, RESPONSE, DISABLED, STORAGE }
+    enum class Reason {
+        KEY,
+        MODEL,
+        RATE_LIMIT,
+        NETWORK,
+        ADDRESS,
+        CERTIFICATE,
+        SERVER,
+        THINKING,
+        RESPONSE,
+        DISABLED,
+        STORAGE,
+        ;
+
+        companion object {
+            fun of(error: IOException): Reason =
+                when {
+                    error is UnknownHostException -> ADDRESS
+                    error is SSLPeerUnverifiedException || isUntrusted(error) -> CERTIFICATE
+                    else -> NETWORK
+                }
+
+            private fun isUntrusted(error: IOException): Boolean {
+                val causes = generateSequence<Throwable>(error) { it.cause }
+                return causes.any { it is CertificateException || it is CertPathValidatorException }
+            }
+        }
+    }
 }
 
 class AnthropicProvider(
@@ -194,7 +226,7 @@ class HttpAiTransport(
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = timeoutMs
-            connection.setRequestProperty("Authorization", "Bearer $key")
+            if (key.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $key")
             headers.forEach(connection::setRequestProperty)
             connection.setRequestProperty("Content-Type", "application/json")
             if (body != null) {
@@ -210,6 +242,8 @@ class HttpAiTransport(
             return AiHttpResponse(status, bytes.toString(Charsets.UTF_8))
         } catch (e: AiFailure) {
             throw e
+        } catch (e: IOException) {
+            throw AiFailure(AiFailure.Reason.of(e))
         } catch (_: Exception) {
             throw AiFailure(AiFailure.Reason.NETWORK)
         } finally {

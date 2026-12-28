@@ -495,24 +495,17 @@
     <ID>MagicNumber:AiRunSummary.kt$AiRunSummary$2000</ID>
     <ID>MagicNumber:AiRunSummary.kt$AiRunSummary$80</ID>
     <ID>MagicNumber:AiRunSummary.kt$AiRunSummary$999.999</ID>
-    <ID>MagicNumber:AiSettings.kt$AiSettings$126</ID>
     <ID>MagicNumber:AiSettings.kt$AiSettings$128</ID>
-    <ID>MagicNumber:AiSettings.kt$AiSettings$20</ID>
     <ID>MagicNumber:AiSettings.kt$AiSettings$256</ID>
-    <ID>MagicNumber:AiSettings.kt$AiSettings$33</ID>
-    <ID>MagicNumber:AiSettings.kt$AiSettings$512</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$12</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$14</ID>
-    <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$16</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$18</ID>
-    <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$2</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$20</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$3</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$4</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$512</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$56</ID>
     <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet$8</ID>
-    <ID>MagicNumber:AiSettingsSheet.kt$AiSettingsSheet.ModelPicker$107</ID>
     <ID>MagicNumber:AiSheet.kt$AiSheet$12</ID>
     <ID>MagicNumber:AiSheet.kt$AiSheet$16</ID>
     <ID>MagicNumber:AiSheet.kt$AiSheet$2</ID>
@@ -1579,7 +1572,6 @@
     <ID>MaxLineLength:AiRunSummary.kt$AiRunSummary$laps.latestComparison?.let { c -&gt; result.put("lap_comparison", JSONObject().put("pace_change_percent", c.paceChangePercent).also { comparison -&gt; c.slowerSector?.let { sector -&gt; comparison.put("slower_quarter", sector.number).put("quarter_pace_change_percent", sector.paceChangePercent).put("quarter_elevation_change_m", sector.elevationChangeMeters ?: JSONObject.NULL) } }) }</ID>
     <ID>MaxLineLength:AiRunSummaryTest.kt$AiRunSummaryTest$assertEquals(RunMetrics.paceSecondsPerKm(RunMetrics.distanceMeters(run.points), 10000)!!, data.getDouble("recent_pace_seconds_per_km"), .001)</ID>
     <ID>MaxLineLength:AiSettings.kt$AiSettings$stream.write((Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP)).toByteArray())</ID>
-    <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$dropdown</ID>
     <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$if (state?.getBoolean("usage") == true) sheet.column.post { usage = DiagnosticsSheet(activity, usageOnly = true).also { it.show() } }</ID>
     <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$private var intervalMinutes = state?.getString("interval")?.toIntOrNull()?.takeIf { it in AiConfig.INTERVAL_MINUTES } ?: config.intervalMinutes</ID>
     <ID>MaxLineLength:AiWork.kt$AiReviewStore$RunAiReview(it.getString("text"), it.getString("model"), it.getLong("createdAt"), it.optJSONObject("card")?.let { card -&gt; runCatching { ReviewCard.parse(card.toString()) }.getOrNull() })</ID>
@@ -1781,7 +1773,6 @@
     <ID>MaxLineLength:MainActivity.kt$MainActivity$private fun date(millis: Long)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 102)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$return if (seconds &gt;= 3600) String.format(resources.configuration.locales[0], "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60) else String.format(resources.configuration.locales[0], "%02d:%02d", seconds / 60, seconds % 60)</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$savedInstanceState?.getBundle("aiSettings")?.let { aiSettings = AiSettingsSheet(this, it) { onAiChanged() }.also { sheet -&gt; sheet.show() } }</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$selectedActivity = ActivityType.fromStorage(savedInstanceState?.getString("activityType") ?: getPreferences(0).getString("activityType", null))</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$val ok = runCatching { routes.gpx(id)!!.let { bytes -&gt; contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } } }.isSuccess</ID>
     <ID>MaxLineLength:MarkerMotion.kt$MarkerMotion$altitudeMeters = if (from.terrainModel == to.terrainModel &amp;&amp; altitudeA != null &amp;&amp; altitudeB != null) altitudeA + (altitudeB - altitudeA) * amount else null</ID>
@@ -2036,7 +2027,6 @@
     <ID>ReturnCount:AiPaceWindows.kt$AiPaceWindows$fun pace(points: List&lt;RunPoint&gt;): Double?</ID>
     <ID>ReturnCount:AiRequestMetric.kt$AiRequestMetric.Companion$private fun estimateCost( model: String, input: Long?, output: Long?, read: Long?, write: Long?, cache: JSONObject?, ): Double?</ID>
     <ID>ReturnCount:AiRunCoach.kt$AiRunCoach$@Synchronized fun update( run: RunSession, gpsFresh: Boolean, goalConfig: CoachConfig = VoiceCoachSettings.load(context), terrain: CoachTerrain = CoachTerrain.UNKNOWN, )</ID>
-    <ID>ReturnCount:AiSettingsSheet.kt$AiSettingsSheet$private fun save()</ID>
     <ID>ReturnCount:AutomaticReviews.kt$AutomaticReviews$fun schedule(context: Context)</ID>
     <ID>ReturnCount:AutomaticReviews.kt$ReviewJobService$override fun onStartJob(params: JobParameters): Boolean</ID>
     <ID>ReturnCount:CoachConfig.kt$CoachConfig$fun isValid(): Boolean</ID>

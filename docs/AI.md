@@ -4,7 +4,7 @@ Runline records activities and runs its local voice coach without an AI account.
 
 ## Setup and data
 
-Open **Settings → AI**, choose Anthropic or [your own server](#own-server), enter an API key and enable the module. Models and the optional overall goal can be edited while the module is off. Opening settings does not contact a provider. **Test connection** explicitly checks access to the selected models, once if both selections are the same; it does not generate coaching or prove that a paid generation will succeed. Save is separate from testing.
+Open **Settings → AI**, choose Anthropic or [your own server](#own-server), enter an API key and enable the module. Models and the optional overall goal can be edited while the module is off. Opening settings does not contact a provider. **Test connection** explicitly checks access to the selected models, once if both selections are the same; it does not generate coaching or prove that a paid generation will succeed. Save is separate from testing, except for an own server with no model chosen: then Save asks the server for its models, tries one and only then saves.
 
 The key is encrypted with AES-256-GCM using a non-exportable Android Keystore key. Ciphertext lives in `noBackupFilesDir`; neither plaintext nor ciphertext enters exports, app-instance Bundles, logs or the repository. The manifest disables backups and device transfer. This reduces extraction risk; it does not make an unlocked or compromised device immune to access. Each provider has its own key file and Keystore key, so one provider's key is never sent to the other. The Anthropic key goes only to the fixed HTTPS origin `api.anthropic.com`, the own-server key only to the HTTPS address you typed; redirects are disabled.
 
@@ -22,13 +22,53 @@ The app's defaults are `claude-haiku-5-5` for live advice and `claude-sonnet-5-5
 
 ## Own server
 
-**Settings → AI → Connection → My own server** sends every AI feature to a server the runner owns instead of Anthropic. It takes three things:
+**Settings → AI → Connection → My own server** sends every AI feature to a server the runner owns instead of Anthropic. The quickest way is a [setup code](#setup-code). By hand it takes an address, and a key if the server has one:
 
 - **Server address:** an HTTPS address with no path, user name or query, such as `https://server.example`. Plain HTTP is refused. No address ships in the app. A private network such as Tailscale works if the phone is connected to it and the server has a trusted certificate.
-- **API key:** required, 20 to 512 characters, encrypted on the phone in its own file.
-- **Model ID:** leave both model fields on **Custom model…** and empty, and **Test connection** fills in the first model the server offers.
+- **API key:** optional, up to 512 characters, encrypted on the phone in its own file. Without one, requests carry no `Authorization` header. A stored key belongs to its address: change the address and the old key is deleted, not sent to the new server.
+- **Models:** leave them empty. **Save** and **Test connection** ask the server which models it has, skipping those that cannot chat, such as embedding and speech models. If there is one, it is tried and used. If there are several, both lists show them to choose from.
 
-**Test connection** sends one tiny request to each selected model, so it checks the address, the key and the model together, and loads the model if the server had unloaded it.
+The check asks each selected model for one real answer, so it covers the address, the key and the model together, and loads the model if the server had unloaded it. A model that is still thinking after 160 tokens is refused, because it could never speak in time. When something is wrong, the message says which part: the address was not found, the server did not answer, its certificate is not trusted, the key was refused, the AI behind the address is off, or the server is busy.
+
+### Setup code
+
+A setup code is a link that fills in the form:
+
+```text
+runline://own-server#address=https%3A%2F%2Fserver.example&key=YOUR-KEY
+```
+
+Percent-encode both values, and leave out `&key=…` if the server has no key. Open the link on the phone, scan it as a QR code, or paste it into **Server address**. Runline fills in **My own server**, the address and the key, turns on **Enable AI** and **Live advice**, and shows the address. Nothing is sent or saved until you tap **Save**, because any web page can open such a link. Saving also turns on the voice coach, which live advice needs.
+
+To show a code on your computer without sending your key to a website, use a tool that works offline, such as [qrencode](https://fukuchi.org/works/qrencode/):
+
+```sh
+qrencode -t ANSIUTF8 'runline://own-server#address=https%3A%2F%2Fserver.example&key=YOUR-KEY'
+```
+
+A code with a key is a password: whoever sees it can use your server.
+
+### Connect llama.cpp, Ollama or LM Studio
+
+Runline needs three things from a server: an HTTPS address the phone can reach, `/v1/models` and `/v1/chat/completions`.
+
+| Server | Start it | Local port |
+| --- | --- | --- |
+| llama.cpp | `llama-server -m model.gguf --api-key YOUR-KEY` | 8080 |
+| Ollama | `OLLAMA_HOST=0.0.0.0 ollama serve` | 11434 |
+| LM Studio | Start the server on its **Developer** page, or `lms server start` | 1234 |
+
+**An HTTPS address.** These servers speak plain HTTP, so put something in front that adds a certificate. With [Tailscale](https://tailscale.com/kb/1242/tailscale-serve) on the computer and the phone, `tailscale serve --bg 8080` (with your server's port) gives the computer an HTTPS name that only your own devices can reach. A reverse proxy with your own domain works too.
+
+**Choose a model that answers at once.** Live lines wait 2 to 8 seconds. Runline turns thinking off with `chat_template_kwargs`, which llama.cpp follows. Ollama and LM Studio may ignore it, so pick a model there that does not think first.
+
+**Ollama refuses names it does not know.** While it listens only on its own computer it answers 403 to requests for another name, which Runline shows as a refused key. `OLLAMA_HOST=0.0.0.0` avoids that, but then every device on your network can use it, because Ollama has no key. Use a firewall, or a proxy that sends `Host: localhost:11434`.
+
+**Do not put a server without a key on the internet.** Ollama has no key and LM Studio's is off until you turn it on in its server settings. If the phone must reach the server without a private network, put a proxy in front that asks for a key and passes on only the two addresses above.
+
+Checked with llama.cpp only. The steps for Ollama and LM Studio follow their documentation and published guides, and have not been tried with Runline.
+
+### How requests differ from Anthropic's
 
 Requests go to `/v1/chat/completions`. Reviews, the profile and Smart goals use light thinking and the same JSON schema as Anthropic, at temperature 0.6. Usage counts tokens and shows no API cost.
 

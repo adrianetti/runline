@@ -59,4 +59,12 @@ class AiProviderCatalogTest {
         assertFalse(AiConfig(enabled = true, intervalMinutes = 0).isReady(hasKey = true))
         assertFalse(AiConfig(enabled = true, intervalMinutes = 11).isReady(hasKey = true))
     }
+
+    @Test fun anthropicNeedsAFullKeyAndAnOwnServerMayHaveAShortOneOrNone() {
+        val refused = listOf("", "short", "k".repeat(19), "k".repeat(513), "k".repeat(30) + " ")
+        for (key in refused) assertFalse(key, AiProviderCatalog.anthropic.acceptsKey(key))
+        assertTrue(AiProviderCatalog.anthropic.acceptsKey("k".repeat(20)))
+        for (key in listOf("", "lm", "k".repeat(512))) assertTrue(key, AiProviderCatalog.ownServer.acceptsKey(key))
+        for (key in listOf("two words", "k".repeat(513), "ñ")) assertFalse(key, AiProviderCatalog.ownServer.acceptsKey(key))
+    }
 }

@@ -2,8 +2,23 @@
 <resources>
     <string name="own_server_name">Mi propio servidor</string>
     <string name="own_server_address">Dirección del servidor</string>
-    <string name="own_server_address_hint">Solo HTTPS. El servidor debe aceptar consultas de chat al estilo de OpenAI.</string>
+    <string name="own_server_address_hint">Solo HTTPS. También puedes pegar un código de configuración.</string>
     <string name="own_server_address_required">Escribe una dirección como https://servidor.example.</string>
+    <string name="own_server_key_hint">Opcional. Se guarda cifrada solo en este teléfono.</string>
+    <string name="own_server_offer">¿Conectar con %1$s? Al guardar se activan los consejos y la guía de voz.</string>
+    <string name="own_server_code_invalid">Ese código de configuración no está completo. Pide otro.</string>
+    <string name="own_server_checking">Conectando. La primera vez puede tardar un minuto.</string>
+    <string name="own_server_connected">Conectado. Los consejos están activados.</string>
     <string name="own_server_test_ok">El servidor ha respondido.</string>
-    <string name="own_server_no_model">El servidor no ofrece ningún modelo.</string>
+    <string name="own_server_choose">Este servidor tiene varios modelos. Elige uno y guarda.</string>
+    <string name="own_server_no_model">El servidor no ofrece ningún modelo de chat.</string>
+    <string name="own_server_error_address">No se encuentra esa dirección. Comprueba que está bien escrita y que hay conexión.</string>
+    <string name="own_server_error_silent">El servidor no responde. ¿Está encendido su ordenador y llega este teléfono hasta él?</string>
+    <string name="own_server_error_certificate">El certificado del servidor no es de confianza, así que Runline no se ha conectado.</string>
+    <string name="own_server_error_key">El servidor ha rechazado la clave. Escanea otra vez el código o comprueba la clave.</string>
+    <string name="own_server_error_asleep">La dirección funciona, pero la IA no responde. ¿Está encendido su ordenador?</string>
+    <string name="own_server_error_busy">El servidor está ocupado. Prueba otra vez en un minuto.</string>
+    <string name="own_server_error_model">El servidor no tiene ese modelo o no acepta la consulta.</string>
+    <string name="own_server_error_reply">La dirección responde, pero no como un servidor de IA. Compruébala.</string>
+    <string name="own_server_error_thinking">Este modelo piensa demasiado antes de contestar. Elige otro.</string>
 </resources>

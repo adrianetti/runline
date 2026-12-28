@@ -12,10 +12,19 @@ data class AiProviderOption(
     val keyFile: String,
     val keyAlias: String,
     private val modelId: Regex,
+    val keyRequired: Boolean = true,
+    private val keyLengths: IntRange = FULL_KEY,
 ) {
     fun accepts(model: String): Boolean = model.matches(modelId)
 
+    fun acceptsKey(key: String): Boolean = if (key.isEmpty()) !keyRequired else key.length in keyLengths && key.all { it in VISIBLE }
+
     fun presetIndex(modelId: String): Int = models.indexOfFirst { it.id == modelId }
+
+    private companion object {
+        val FULL_KEY = 20..512
+        val VISIBLE = '!'..'~'
+    }
 }
 
 object AiProviderCatalog {
@@ -54,6 +63,8 @@ object AiProviderCatalog {
             keyFile = "own-server-key.enc",
             keyAlias = "runline-own-server-v1",
             modelId = Regex("[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,106}"),
+            keyRequired = false,
+            keyLengths = 1..512,
         )
     val providers = listOf(anthropic, ownServer)
 

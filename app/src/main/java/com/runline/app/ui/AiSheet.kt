@@ -1,13 +1,16 @@
 package com.runline.app.ui
 
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.runline.app.R
@@ -141,6 +144,32 @@ internal class AiSheet(
         return wrapper to edit
     }
 
+    fun dropdown(
+        label: Int,
+        values: List<String>,
+        selected: Int,
+        changed: (Int) -> Unit = {},
+    ): MaterialAutoCompleteTextView {
+        val wrapper =
+            TextInputLayout(activity, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle).apply {
+                hint = activity.getString(label)
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                endIconMode = TextInputLayout.END_ICON_DROPDOWN_MENU
+            }
+        val choice =
+            MaterialAutoCompleteTextView(wrapper.context).apply {
+                inputType = InputType.TYPE_NULL
+                minHeight = dp(56)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                setAdapter(ArrayAdapter(context, android.R.layout.simple_list_item_1, values))
+                setText(values[selected.coerceIn(values.indices)], false)
+                setOnItemClickListener { _, _, index, _ -> changed(index) }
+            }
+        wrapper.addView(choice, LinearLayout.LayoutParams(-1, -2))
+        column.addView(wrapper, row(4, 12))
+        return choice
+    }
+
     fun row(
         top: Int = 0,
         bottom: Int = 0,
@@ -151,16 +180,19 @@ internal class AiSheet(
 
     fun dp(value: Int) = (value * activity.resources.displayMetrics.density).roundToInt()
 
-    fun error(error: Throwable): String =
-        activity.getString(
-            when ((error as? AiFailure)?.reason) {
+    fun error(error: Throwable): String = activity.getString(errorText((error as? AiFailure)?.reason))
+
+    companion object {
+        fun errorText(reason: AiFailure.Reason?): Int =
+            when (reason) {
                 AiFailure.Reason.KEY -> R.string.ai_error_key
                 AiFailure.Reason.MODEL -> R.string.ai_error_model
                 AiFailure.Reason.RATE_LIMIT -> R.string.ai_error_rate
                 AiFailure.Reason.DISABLED -> R.string.ai_need_setup
-                AiFailure.Reason.NETWORK -> R.string.ai_error_network
+                AiFailure.Reason.NETWORK, AiFailure.Reason.ADDRESS -> R.string.ai_error_network
+                AiFailure.Reason.CERTIFICATE, AiFailure.Reason.SERVER -> R.string.ai_error_network
                 AiFailure.Reason.STORAGE -> R.string.ai_error_storage
                 else -> R.string.ai_error_response
-            },
-        )
+            }
+    }
 }

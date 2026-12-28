@@ -31,6 +31,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import com.runline.app.ai.AiActivityCompletion
 import com.runline.app.ai.AiSettings
+import com.runline.app.ai.OwnServerSetup
 import com.runline.app.coaching.VoiceCoachSettings
 import com.runline.app.core.ActivityType
 import com.runline.app.core.CoachConfig
@@ -39,6 +40,7 @@ import com.runline.app.core.RunReplay
 import com.runline.app.core.RunSession
 import com.runline.app.data.RunStore
 import com.runline.app.i18n.AppLanguage
+import com.runline.app.music.SpotifyPkce
 import com.runline.app.sharing.ActivityExporter
 import com.runline.app.tracking.TrackingService
 import com.runline.app.ui.ActiveRunView
@@ -256,7 +258,7 @@ class MainActivity : AppCompatActivity() {
         savedInstanceState?.getBundle("terrainDraft")?.let { terrainSettings?.restoreState(it) }
         if (savedInstanceState?.getBoolean("terrainLocating") == true) terrainSettings?.locate()
         savedInstanceState?.getBundle("coachSheet")?.let { showCoach(it) }
-        savedInstanceState?.getBundle("aiSettings")?.let { aiSettings = AiSettingsSheet(this, it) { onAiChanged() }.also { sheet -> sheet.show() } }
+        savedInstanceState?.getBundle("aiSettings")?.let { openAiSettings(it, null) }
         savedInstanceState?.getBundle("runnerProfile")?.let { runnerProfile = RunnerProfileSheet(this, it).also { sheet -> sheet.show() } }
         savedInstanceState
             ?.getBundle("runReview")
@@ -269,7 +271,10 @@ class MainActivity : AppCompatActivity() {
             }?.let { draft -> currentRun?.let { run -> runReview = RunReviewSheet(this, run, draft).also { it.show() } } }
         AiActivityCompletion.onAppOpen(this)
         savedInstanceState?.getString("diagnostics")?.let { showDiagnostics(it.ifBlank { null }) }
-        if (savedInstanceState == null) openReviewIntent()
+        if (savedInstanceState == null) {
+            openReviewIntent()
+            openServerSetup()
+        }
         savedInstanceState?.getBundle("detailsEditor")?.let { draft ->
             draft.getString("runId")?.let { id -> runCatching { store.get(id) }.getOrNull()?.let { showActivityEditor(it, draft) } }
         }
@@ -283,6 +288,7 @@ class MainActivity : AppCompatActivity() {
                 .uri(intent)
         openReviewIntent()
         openSpotifyCallback()
+        openServerSetup()
         if (intent.getBooleanExtra(TrackingService.EXTRA_OPEN_RECORDING, false)) {
             intent.removeExtra(TrackingService.EXTRA_OPEN_RECORDING)
             screen = "record"
@@ -1000,15 +1006,19 @@ class MainActivity : AppCompatActivity() {
                 .also { it.show() }
     }
 
+    private fun takeLink(wanted: (String) -> Boolean): String? {
+        val fresh = intent.action == Intent.ACTION_VIEW && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        return intent.dataString?.takeIf { fresh && wanted(it) }?.also { intent.data = null }
+    }
+
+    private fun openServerSetup() {
+        val code = takeLink(OwnServerSetup::isCode) ?: return
+        val setup = OwnServerSetup.read(code)
+        if (setup == null) notice(getString(R.string.own_server_code_invalid)) else showAiSettings(setup)
+    }
+
     private fun openSpotifyCallback(): Boolean {
-        val link =
-            intent?.dataString?.takeIf {
-                intent.action == Intent.ACTION_VIEW &&
-                    com.runline.app.music.SpotifyPkce
-                        .isCallback(it) &&
-                    intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
-            } ?: return false
-        intent.data = null
+        val link = takeLink(SpotifyPkce::isCallback) ?: return false
         musicSheet?.takeIf { it.isShowing }?.onCallback(link) ?: showMusic(link)
         return true
     }
@@ -1321,9 +1331,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAiSettings() {
+    private fun showAiSettings() = openAiSettings(null, null)
+
+    private fun showAiSettings(setup: OwnServerSetup) = openAiSettings(null, setup)
+
+    private fun openAiSettings(
+        draft: Bundle?,
+        setup: OwnServerSetup?,
+    ) {
         aiSettings?.close()
-        aiSettings = AiSettingsSheet(this) { onAiChanged() }.also { it.show() }
+        aiSettings =
+            AiSettingsSheet(this, draft, ::onAiChanged) { notice(getString(R.string.own_server_connected)) }.also { sheet ->
+                setup?.let(sheet::offer)
+                sheet.show()
+            }
     }
 
     private fun showDiagnostics(id: String? = null) {

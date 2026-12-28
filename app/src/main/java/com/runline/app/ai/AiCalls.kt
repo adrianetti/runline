@@ -1,11 +1,14 @@
 package com.runline.app.ai
 
+import java.net.HttpURLConnection.HTTP_BAD_GATEWAY
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_GATEWAY_TIMEOUT
 import java.net.HttpURLConnection.HTTP_MULT_CHOICE
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_OK
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
+import java.net.HttpURLConnection.HTTP_UNAVAILABLE
 
 internal data class AiCall(
     val method: String,
@@ -46,6 +49,7 @@ internal class AiCalls(
                 HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> AiFailure.Reason.KEY
                 HTTP_BAD_REQUEST, HTTP_NOT_FOUND -> AiFailure.Reason.MODEL
                 HTTP_TOO_MANY_REQUESTS -> AiFailure.Reason.RATE_LIMIT
+                HTTP_BAD_GATEWAY, HTTP_UNAVAILABLE, HTTP_GATEWAY_TIMEOUT -> AiFailure.Reason.SERVER
                 else -> AiFailure.Reason.NETWORK
             },
         )

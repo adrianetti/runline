@@ -46,7 +46,9 @@ class OwnServerProvider(
         key: String,
         model: String,
     ) {
-        send(key, model, request(model, "Reply with one word.", "Ready?", CHECK_TOKENS), LOAD_TIMEOUT_MS)
+        val response = send(key, model, request(model, "Reply with one word.", "Ready?", LINE_TOKENS), LOAD_TIMEOUT_MS)
+        if (finish(response) == "length") throw AiFailure(AiFailure.Reason.THINKING)
+        complete(response)
     }
 
     override fun warmUp(
@@ -131,10 +133,15 @@ class OwnServerProvider(
         return calls.send(key, AiCall("POST", "/v1/chat/completions", model, body.toString(), timeoutMs))
     }
 
+    private fun finish(response: AiHttpResponse): String? =
+        runCatching {
+            JSONObject(response.body).getJSONArray("choices").getJSONObject(0).getString("finish_reason")
+        }.getOrNull()
+
     private fun complete(response: AiHttpResponse): String =
         runCatching {
             val choice = JSONObject(response.body).getJSONArray("choices").getJSONObject(0)
-            require(choice.getString("finish_reason") == "stop")
+            require(finish(response) == "stop")
             val text = choice.getJSONObject("message").getString("content").trim()
             require(text.isNotBlank() && text.length <= MAX_ANSWER_CHARS)
             text

@@ -8,8 +8,7 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.ArrayAdapter
-import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModel
@@ -25,23 +24,27 @@ import com.runline.app.ai.AiFailure
 import com.runline.app.ai.AiProviderCatalog
 import com.runline.app.ai.AiProviderOption
 import com.runline.app.ai.AiSettings
-import com.runline.app.ai.CoachAiProvider
 import com.runline.app.ai.OwnServerAddress
-import com.runline.app.ai.OwnServerProvider
+import com.runline.app.ai.OwnServerCheck
+import com.runline.app.ai.OwnServerOffer
+import com.runline.app.ai.OwnServerSetup
 import com.runline.app.ai.RunnerGoal
 import com.runline.app.ai.RunnerGoalStore
+import com.runline.app.coaching.VoiceCoachSettings
 import com.runline.app.tracking.TrackingService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 class AiGoalDraft : ViewModel() {
     var text: String? = null
+    var key: String? = null
 }
 
 class AiSettingsSheet(
     private val activity: AppCompatActivity,
     state: Bundle? = null,
     private val onChanged: () -> Unit = {},
+    private val onConnected: () -> Unit = {},
 ) {
     private val sheet = AiSheet(activity, R.string.ai_v8_title)
     private val config = AiSettings.load(activity)
@@ -59,8 +62,11 @@ class AiSettingsSheet(
     private val server: Pair<TextInputLayout, TextInputEditText>
     private val key: Pair<TextInputLayout, TextInputEditText>
     private val removeKey: MaterialButton
-    private val liveModel: ModelPicker
-    private val reviewModel: ModelPicker
+    private val connection: MaterialAutoCompleteTextView
+    private val liveModel: AiModelPicker
+    private val reviewModel: AiModelPicker
+    private var offeredHost = state?.getString("offeredHost")
+    private var choosing = state?.getBoolean("choosing") ?: false
     private var intervalMinutes = state?.getString("interval")?.toIntOrNull()?.takeIf { it in AiConfig.INTERVAL_MINUTES } ?: config.intervalMinutes
     private var privacyExpanded = state?.getBoolean("privacyExpanded") ?: false
     private val status =
@@ -114,22 +120,25 @@ class AiSettingsSheet(
             doAfterTextChanged { goalDraft.text = text.toString() }
         }
 
-        dropdown(
-            R.string.ai_v8_connection,
-            AiProviderCatalog.providers.map(::connectionName),
-            AiProviderCatalog.providers.indexOf(provider),
-        ) { useProvider(AiProviderCatalog.providers[it]) }
+        connection =
+            sheet.dropdown(
+                R.string.ai_v8_connection,
+                AiProviderCatalog.providers.map(::connectionName),
+                AiProviderCatalog.providers.indexOf(provider),
+            ) { useProvider(AiProviderCatalog.providers[it]) }
         server = sheet.field(R.string.own_server_address, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         server.first.helperText = activity.getString(R.string.own_server_address_hint)
         server.second.setText(state?.getString("server") ?: config.serverUrl)
         key = sheet.field(R.string.ai_v8_key, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         key.first.isSaveEnabled = false
+        key.first.setTextInputAccessibilityDelegate(MaskedFieldDelegate(key.first))
         key.second.apply {
             isSaveEnabled = false
             setSaveFromParentEnabled(false)
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             filters = arrayOf(InputFilter.LengthFilter(512))
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setText(goalDraft.key)
         }
         removeKey =
             sheet.button(activity.getString(R.string.ai_remove_key), R.drawable.ic_trash).apply {
@@ -154,24 +163,34 @@ class AiSettingsSheet(
 
         section(R.string.ai_v8_models)
         liveModel =
-            ModelPicker(
+            AiModelPicker(
+                sheet,
                 R.string.ai_v8_live_model,
                 AiProviderCatalog.DEFAULT_LIVE_MODEL,
-                state?.getString("liveModel") ?: config.liveModel,
-                state?.getString("liveCustom"),
-                state?.getBoolean("liveCustomSelected"),
+                AiModelPicker.Saved(
+                    state?.getString("liveModel") ?: config.liveModel,
+                    state?.getString("liveCustom"),
+                    state?.getBoolean("liveCustomSelected"),
+                ),
+                { provider },
+                ::invalidateCheck,
             )
         reviewModel =
-            ModelPicker(
+            AiModelPicker(
+                sheet,
                 R.string.smart_ai_review_model,
                 AiProviderCatalog.DEFAULT_REVIEW_MODEL,
-                state?.getString("reviewModel") ?: config.reviewModel,
-                state?.getString("reviewCustom"),
-                state?.getBoolean("reviewCustomSelected"),
+                AiModelPicker.Saved(
+                    state?.getString("reviewModel") ?: config.reviewModel,
+                    state?.getString("reviewCustom"),
+                    state?.getBoolean("reviewCustomSelected"),
+                ),
+                { provider },
+                ::invalidateCheck,
             )
         testButton =
             sheet.button(activity.getString(R.string.ai_test), R.drawable.ic_check).apply {
-                setOnClickListener { testConnection() }
+                setOnClickListener { testConnection(status) }
             }
         sheet.column.addView(testButton, sheet.row(0, 4))
         sheet.column.addView(status, sheet.row(4, 12))
@@ -211,9 +230,9 @@ class AiSettingsSheet(
         sheet.column.addView(allFeatures, sheet.row(0, 12))
         sheet.column.addView(live, sheet.row(0, 4))
         sheet.column.addView(sheet.text(activity.getString(R.string.ai_v8_live_hint), 14), sheet.row(0, 12))
-        dropdown(R.string.ai_v8_interval, AiConfig.INTERVAL_MINUTES.map { activity.getString(R.string.ai_v8_minutes, it) }, intervalMinutes - AiConfig.INTERVAL_MINUTES.first) { index ->
-            intervalMinutes = index + AiConfig.INTERVAL_MINUTES.first
-        }
+        val intervals = AiConfig.INTERVAL_MINUTES.toList()
+        val intervalNames = intervals.map { activity.getString(R.string.ai_v8_minutes, it) }
+        sheet.dropdown(R.string.ai_v8_interval, intervalNames, intervals.indexOf(intervalMinutes)) { intervalMinutes = intervals[it] }
         listOf(daily, reviews, notes).forEach { sheet.column.addView(it, sheet.row(0, 8)) }
         sheet.primaryAction(
             sheet.button(activity.getString(R.string.coach_ui_save), filled = true).apply {
@@ -222,13 +241,17 @@ class AiSettingsSheet(
             saveStatus,
         )
         key.second.doAfterTextChanged {
+            goalDraft.key = it.toString()
             key.first.error = null
             invalidateCheck()
         }
         server.second.doAfterTextChanged {
+            val typed = it.toString()
             server.first.error = null
             invalidateCheck()
+            if (OwnServerSetup.isCode(typed)) paste(typed) else showConnection()
         }
+        offeredHost?.takeIf { isOffered() }?.let(::showOffer)
         sheet.dialog.setOnDismissListener {
             dispose()
             sheet.closed = true
@@ -252,6 +275,8 @@ class AiSettingsSheet(
             putBoolean("notes", notes.isChecked)
             putString("provider", provider.id)
             putString("server", server.second.text.toString())
+            putString("offeredHost", offeredHost)
+            putBoolean("choosing", choosing)
             putString("liveModel", liveModel.value())
             putString("reviewModel", reviewModel.value())
             putString("liveCustom", liveModel.customValue())
@@ -279,8 +304,9 @@ class AiSettingsSheet(
     }
 
     private fun showConnection() {
-        val saved = AiSettings.hasKey(activity, provider.id)
-        key.first.helperText = activity.getString(if (saved) R.string.ai_key_saved else R.string.ai_key_hint)
+        val saved = storedKeyFits()
+        val hint = if (provider.keyRequired) R.string.ai_key_hint else R.string.own_server_key_hint
+        key.first.helperText = activity.getString(if (saved) R.string.ai_key_saved else hint)
         removeKey.visibility = if (saved) View.VISIBLE else View.GONE
         server.first.visibility = if (provider == AiProviderCatalog.ownServer) View.VISIBLE else View.GONE
     }
@@ -305,118 +331,156 @@ class AiSettingsSheet(
             serverUrl(),
         )
 
+    fun offer(setup: OwnServerSetup) {
+        connection.setText(connectionName(AiProviderCatalog.ownServer), false)
+        useProvider(AiProviderCatalog.ownServer)
+        server.second.setText(setup.address)
+        key.second.setText(setup.key)
+        liveModel.use(emptyList())
+        reviewModel.use(emptyList())
+        enabled.isChecked = true
+        live.isChecked = true
+        showOffer(setup.host)
+    }
+
+    private fun paste(code: String) {
+        val setup = OwnServerSetup.read(code)
+        server.second.text?.clear()
+        if (setup == null) show(saveStatus, activity.getString(R.string.own_server_code_invalid)) else offer(setup)
+    }
+
+    private fun isOffered() = provider == AiProviderCatalog.ownServer && serverUrl() == "https://$offeredHost"
+
+    private fun showOffer(host: String) {
+        offeredHost = host
+        show(saveStatus, activity.getString(R.string.own_server_offer, host))
+    }
+
+    private fun storedKeyFits(): Boolean {
+        val sameServer = provider != AiProviderCatalog.ownServer || serverUrl() == config.serverUrl
+        return sameServer && AiSettings.isKeyStored(activity, provider.id)
+    }
+
     private fun save() {
+        val unknownModel = choosing || (liveModel.value().isBlank() && reviewModel.value().isBlank())
+        val checkFirst = enabled.isChecked && provider == AiProviderCatalog.ownServer && unknownModel
+        if (checkFirst) testConnection(saveStatus, ::store) else store()
+    }
+
+    private fun store() {
         var desired = draft()
         if (!desired.valid() && !enabled.isChecked) desired = config.copy(enabled = false, automaticPlanUpdates = false)
         if (!desired.valid()) {
             validateServer()
             validateModels()
-            return
-        }
-        val entered =
-            key.second.text
-                .toString()
-                .trim()
-        if (!desired.enabled) {
-            runCatching {
-                AiSettings.save(activity, desired)
-                goalStore.save(RunnerGoal(overallGoal.second.text.toString()))
-                goalDraft.text = null
-                TrackingService.refreshCoaching()
-                onChanged()
-                if (entered.isNotBlank() && AiSettings.validKey(entered)) AiSettings.saveKey(activity, provider.id, entered)
-            }.onSuccess { close() }
-                .onFailure {
-                    saveStatus.setText(R.string.ai_error_storage)
-                    saveStatus.visibility = View.VISIBLE
-                }
-            return
-        }
-        if (entered.isNotBlank() && !AiSettings.validKey(entered)) {
-            key.first.error = activity.getString(R.string.ai_error_key)
-            key.second.requestFocus()
-            return
-        }
-        if (desired.enabled && entered.isBlank() && !AiSettings.hasKey(activity, provider.id)) {
-            key.first.error = activity.getString(R.string.ai_v8_key_required)
-            key.second.requestFocus()
-            return
-        }
-        runCatching {
-            if (entered.isNotBlank()) AiSettings.saveKey(activity, provider.id, entered)
-            goalStore.save(RunnerGoal(overallGoal.second.text.toString()))
-            AiSettings.save(activity, desired)
-        }.onSuccess {
-            goalDraft.text = null
-            TrackingService.refreshCoaching()
-            onChanged()
-            close()
-        }.onFailure {
-            saveStatus.setText(R.string.ai_error_storage)
-            saveStatus.visibility = View.VISIBLE
+        } else if (!desired.enabled || validateKey()) {
+            runCatching { persist(desired) }
+                .onSuccess {
+                    goalDraft.text = null
+                    TrackingService.refreshCoaching()
+                    onChanged()
+                    if (desired.enabled && isOffered()) onConnected()
+                    close()
+                }.onFailure { show(saveStatus, activity.getString(R.string.ai_error_storage)) }
         }
     }
 
-    private fun testConnection() {
-        val askForModel = provider == AiProviderCatalog.ownServer && liveModel.value().isBlank() && reviewModel.value().isBlank()
-        if (!validateServer() || (!askForModel && !validateModels())) return
-        val candidate =
-            key.second.text
-                .toString()
-                .trim()
-                .ifBlank { AiSettings.readKey(activity, provider.id).orEmpty() }
-        if (!AiSettings.validKey(candidate)) {
-            key.first.error = activity.getString(R.string.ai_v8_key_required)
-            key.second.requestFocus()
-            return
-        }
+    private fun persist(desired: AiConfig) {
+        val own = AiProviderCatalog.OWN_SERVER
+        if (desired.serverUrl != config.serverUrl && AiSettings.isKeyStored(activity, own)) AiSettings.clearKey(activity, own)
+        val entered = enteredKey()
+        if (entered.isNotEmpty() && provider.acceptsKey(entered)) AiSettings.saveKey(activity, provider.id, entered)
+        goalStore.save(RunnerGoal(overallGoal.second.text.toString()))
+        AiSettings.save(activity, desired)
+        if (desired.enabled && desired.liveEnabled && isOffered()) turnOnVoiceCoach()
+    }
+
+    private fun enteredKey() =
+        key.second.text
+            .toString()
+            .trim()
+
+    private fun validateKey(): Boolean {
+        val entered = enteredKey()
+        val problem =
+            when {
+                entered.isNotEmpty() && !provider.acceptsKey(entered) -> R.string.ai_error_key
+                entered.isEmpty() && provider.keyRequired && !storedKeyFits() -> R.string.ai_v8_key_required
+                else -> null
+            }
+        key.first.error = problem?.let(activity::getString)
+        if (problem != null) key.second.requestFocus()
+        return problem == null
+    }
+
+    private fun turnOnVoiceCoach() {
+        val coach = VoiceCoachSettings.load(activity)
+        if (!coach.enabled) VoiceCoachSettings.save(activity, coach.copy(enabled = true))
+    }
+
+    private fun canAsk(askForModel: Boolean): Boolean {
+        val modelsChosen = askForModel || validateModels()
+        return validateServer() && modelsChosen && validateKey()
+    }
+
+    private fun testConnection(
+        report: TextView,
+        whenSettled: (() -> Unit)? = null,
+    ) {
+        val own = provider == AiProviderCatalog.ownServer
+        val askForModel = own && liveModel.value().isBlank() && reviewModel.value().isBlank()
+        if (!canAsk(askForModel)) return
+        val stored = if (storedKeyFits()) AiSettings.readKey(activity, provider.id).orEmpty() else ""
+        val candidate = enteredKey().ifEmpty { stored }
         val connection =
             com.runline.app.diagnostics.Diagnostics
                 .provider(activity, "connection", draft())
-        val chosen = listOf(liveModel.value(), reviewModel.value()).distinct().takeUnless { askForModel }
+        val chosen = if (askForModel) emptyList() else listOf(liveModel.value(), reviewModel.value()).distinct()
         val generation = checkGeneration.incrementAndGet()
+        val wanted = { checkGeneration.get() == generation && !Thread.currentThread().isInterrupted }
         testButton.isEnabled = false
-        showStatus(R.string.ai_testing)
+        show(report, activity.getString(if (own) R.string.own_server_checking else R.string.ai_testing))
         worker.execute {
-            val result = runCatching { checkModels(connection, candidate, chosen, generation) }
-            main.post { showChecked(result, generation, askForModel) }
+            val result = runCatching { OwnServerCheck.run(connection, candidate, chosen, wanted) }
+            main.post { finishCheck(generation) { showChecked(result, report, chosen.isEmpty(), whenSettled) } }
         }
     }
 
-    private fun checkModels(
-        connection: CoachAiProvider,
-        candidate: String,
-        chosen: List<String>?,
+    private fun finishCheck(
         generation: Int,
-    ): List<String> =
-        (chosen ?: (connection as OwnServerProvider).models(candidate).take(1)).onEach { model ->
-            if (checkGeneration.get() != generation || Thread.currentThread().isInterrupted) throw AiFailure(AiFailure.Reason.DISABLED)
-            connection.checkModel(candidate, model)
-        }
-
-    private fun showChecked(
-        result: Result<List<String>>,
-        generation: Int,
-        fillIn: Boolean,
+        show: () -> Unit,
     ) {
         if (sheet.closed) return
         testButton.isEnabled = true
-        if (checkGeneration.get() != generation) return
-        if (fillIn) result.getOrNull()?.firstOrNull()?.let(::useModel)
-        showStatus(result.fold({ activity.getString(checkedMessage(it)) }, sheet::error))
+        if (checkGeneration.get() == generation) show()
     }
 
-    private fun useModel(model: String) {
-        liveModel.use(model)
-        reviewModel.use(model)
+    private fun showChecked(
+        result: Result<OwnServerOffer>,
+        report: TextView,
+        fillIn: Boolean,
+        whenSettled: (() -> Unit)?,
+    ) {
+        val offer = result.getOrNull()
+        if (fillIn && offer != null) listOf(liveModel, reviewModel).forEach { it.use(offer.models) }
+        choosing = offer?.settled == false && offer.models.isNotEmpty()
+        if (choosing) liveModel.focus()
+        val message = offer?.let(::checkedMessage) ?: failedMessage(result.exceptionOrNull())
+        if (offer?.settled == true && whenSettled != null) whenSettled() else show(report, activity.getString(message))
     }
 
-    private fun checkedMessage(models: List<String>) =
+    private fun checkedMessage(offer: OwnServerOffer) =
         when {
-            models.isEmpty() -> R.string.own_server_no_model
+            offer.models.isEmpty() -> R.string.own_server_no_model
+            !offer.settled -> R.string.own_server_choose
             provider == AiProviderCatalog.ownServer -> R.string.own_server_test_ok
             else -> R.string.ai_v8_test_ok
         }
+
+    private fun failedMessage(error: Throwable?): Int {
+        val reason = (error as? AiFailure)?.reason
+        return if (provider == AiProviderCatalog.ownServer) OwnServerText.of(reason) else AiSheet.errorText(reason)
+    }
 
     private fun validateServer(): Boolean {
         val valid = provider != AiProviderCatalog.ownServer || OwnServerAddress.normalize(serverUrl()) != null
@@ -441,16 +505,21 @@ class AiSettingsSheet(
         usage?.close()
         usage = null
         checkGeneration.incrementAndGet()
+        val typedKey = goalDraft.key.takeIf { activity.isChangingConfigurations }
         key.second.text?.clear()
+        goalDraft.key = typedKey
         worker.shutdownNow()
         if (!activity.isChangingConfigurations) goalDraft.text = null
     }
 
-    private fun showStatus(message: Int) = showStatus(activity.getString(message))
+    private fun showStatus(message: Int) = show(status, activity.getString(message))
 
-    private fun showStatus(message: String) {
-        status.text = message
-        status.visibility = View.VISIBLE
+    private fun show(
+        place: TextView,
+        message: String,
+    ) {
+        place.text = message
+        place.visibility = View.VISIBLE
     }
 
     private fun section(label: Int) {
@@ -465,88 +534,5 @@ class AiSettingsSheet(
         isChecked = checked
         minHeight = sheet.dp(56)
         setPadding(0, sheet.dp(8), 0, sheet.dp(8))
-    }
-
-    private fun dropdown(
-        label: Int,
-        values: List<String>,
-        selected: Int,
-        changed: (Int) -> Unit = {},
-    ): MaterialAutoCompleteTextView {
-        val wrapper =
-            TextInputLayout(activity, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle).apply {
-                hint = activity.getString(label)
-                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-                endIconMode = TextInputLayout.END_ICON_DROPDOWN_MENU
-            }
-        val choice =
-            MaterialAutoCompleteTextView(wrapper.context).apply {
-                inputType = InputType.TYPE_NULL
-                minHeight = sheet.dp(56)
-                setPadding(sheet.dp(16), sheet.dp(12), sheet.dp(16), sheet.dp(12))
-                setAdapter(ArrayAdapter(context, android.R.layout.simple_list_item_1, values))
-                setText(values[selected.coerceIn(values.indices)], false)
-                setOnItemClickListener { _, _, index, _ -> changed(index) }
-            }
-        wrapper.addView(choice, LinearLayout.LayoutParams(-1, -2))
-        sheet.column.addView(wrapper, sheet.row(4, 12))
-        return choice
-    }
-
-    private inner class ModelPicker(
-        label: Int,
-        private val defaultId: String,
-        savedId: String,
-        customDraft: String?,
-        customSelected: Boolean?,
-    ) {
-        private var index = provider.presetIndex(savedId).let { if (it < 0 || customSelected == true) provider.models.size else it }
-        private val choice = dropdown(label, names(), index)
-        private val custom = sheet.field(R.string.ai_v8_custom_id, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-
-        init {
-            custom.second.filters = arrayOf(InputFilter.LengthFilter(107))
-            custom.second.setText(customDraft ?: if (isCustom()) savedId else "")
-            custom.first.helperText = activity.getString(R.string.ai_v8_custom_hint)
-            custom.first.visibility = if (isCustom()) View.VISIBLE else View.GONE
-            choice.setOnItemClickListener { _, _, selected, _ -> select(selected) }
-            custom.second.doAfterTextChanged {
-                custom.first.error = null
-                invalidateCheck()
-            }
-        }
-
-        private fun names() = provider.models.map { it.name } + activity.getString(R.string.ai_v8_custom_model)
-
-        private fun select(selected: Int) {
-            index = selected
-            custom.first.visibility = if (isCustom()) View.VISIBLE else View.GONE
-            custom.first.error = null
-            invalidateCheck()
-        }
-
-        fun providerChanged() {
-            custom.second.text?.clear()
-            choice.setAdapter(ArrayAdapter(activity, android.R.layout.simple_list_item_1, names()))
-            select(provider.presetIndex(defaultId).coerceAtLeast(0))
-            choice.setText(names()[index], false)
-        }
-
-        fun use(model: String) = custom.second.setText(model)
-
-        fun isCustom(): Boolean = index == provider.models.size
-
-        fun value(): String = provider.models.getOrNull(index)?.id ?: customValue()
-
-        fun customValue(): String =
-            custom.second.text
-                .toString()
-                .trim()
-
-        fun validate(): Boolean =
-            provider.accepts(value()).also { valid ->
-                custom.first.error = if (valid) null else activity.getString(R.string.ai_v8_model_required)
-                if (!valid) custom.second.requestFocus()
-            }
     }
 }
