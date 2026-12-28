@@ -11,6 +11,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 class OwnServerProviderTest {
     private val model = "Qwen4-35B-A3B-UD-IQ4_XS"
@@ -99,7 +105,7 @@ class OwnServerProviderTest {
                 401 to AiFailure.Reason.KEY,
                 400 to AiFailure.Reason.MODEL,
                 429 to AiFailure.Reason.RATE_LIMIT,
-                503 to AiFailure.Reason.NETWORK,
+                503 to AiFailure.Reason.SERVER,
             )
         for ((status, reason) in reasons) {
             val failure = assertThrows(AiFailure::class.java) { answering("secret-body", status).checkModel("fake-key", model) }
@@ -211,5 +217,48 @@ class OwnServerProviderTest {
             server.stop(0)
         }
         assertEquals(listOf<Pair<String, String?>>("/v1/models" to "Bearer fake-key"), seen)
+    }
+
+    @Test fun aServerWithoutAKeyIsAskedWithoutOne() {
+        val seen = mutableListOf<String?>()
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        server.createContext("/") { exchange ->
+            seen += exchange.requestHeaders.getFirst("Authorization")
+            exchange.sendResponseHeaders(204, -1)
+            exchange.close()
+        }
+        server.start()
+        try {
+            HttpAiTransport("http://127.0.0.1:${server.address.port}").request("GET", "/v1/models", "", null, 5_000)
+        } finally {
+            server.stop(0)
+        }
+        assertEquals(listOf<String?>(null), seen)
+    }
+
+    @Test fun eachConnectionProblemHasItsOwnReason() {
+        assertEquals(AiFailure.Reason.ADDRESS, AiFailure.Reason.of(UnknownHostException()))
+        val untrusted = SSLHandshakeException("untrusted").apply { initCause(CertificateException("unknown issuer")) }
+        assertEquals(AiFailure.Reason.CERTIFICATE, AiFailure.Reason.of(untrusted))
+        assertEquals(AiFailure.Reason.CERTIFICATE, AiFailure.Reason.of(SSLPeerUnverifiedException("other name")))
+        assertEquals(AiFailure.Reason.NETWORK, AiFailure.Reason.of(SSLHandshakeException("connection closed by peer")))
+        assertEquals(AiFailure.Reason.NETWORK, AiFailure.Reason.of(SocketTimeoutException()))
+        for ((status, reason) in mapOf(
+            401 to AiFailure.Reason.KEY,
+            404 to AiFailure.Reason.MODEL,
+            429 to AiFailure.Reason.RATE_LIMIT,
+            502 to AiFailure.Reason.SERVER,
+            503 to AiFailure.Reason.SERVER,
+            504 to AiFailure.Reason.SERVER,
+            500 to AiFailure.Reason.NETWORK,
+        )) {
+            assertEquals("$status", reason, reasonOf { answering("", status).models("fake-key") })
+        }
+    }
+
+    @Test fun anAddressWhereNothingListensIsNoAnswer() {
+        val port = ServerSocket(0).use { it.localPort }
+        val transport = HttpAiTransport("http://127.0.0.1:$port")
+        assertEquals(AiFailure.Reason.NETWORK, reasonOf { transport.request("GET", "/v1/models", "", null, 2_000) })
     }
 }

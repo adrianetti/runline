@@ -6,7 +6,9 @@ An open-source Android app for runs, walks and hikes. GPS recording, local histo
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.26.3:** the live coach is tuned for your own server. It asks in plain text, rewrites a bad line up to three times while there is still time to speak, and has the server ready before the first line. In 25 replayed activities it left one moment silent. [Own server](docs/AI.md#own-server).
+**New in 0.26.4:** connect Runline to your own AI by scanning one code. It fills in the address and the key; tap Save and Runline finds the model, tries it and turns on live advice. Servers without a key, such as Ollama and LM Studio, work too, and a failed connection says what is wrong. [Set it up](docs/AI.md#own-server).
+
+**In 0.26.3:** the live coach is tuned for your own server. It asks in plain text, rewrites a bad line up to three times while there is still time to speak, and has the server ready before the first line. In 25 replayed activities it left one moment silent. [Own server](docs/AI.md#own-server).
 
 **In 0.26.2:** connect the AI to a server you own. Settings, AI, Connection, **My own server** takes an HTTPS address, a key and a model from any server that accepts OpenAI-style chat requests, such as llama.cpp. Its key is stored apart from the Anthropic key. [Own server](docs/AI.md#own-server).
 

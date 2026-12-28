@@ -2,8 +2,23 @@
 <resources>
     <string name="own_server_name">My own server</string>
     <string name="own_server_address">Server address</string>
-    <string name="own_server_address_hint">HTTPS only. The server must accept OpenAI-style chat requests.</string>
+    <string name="own_server_address_hint">HTTPS only. A setup code also works here.</string>
     <string name="own_server_address_required">Enter an address such as https://server.example.</string>
+    <string name="own_server_key_hint">Optional. Stored encrypted on this phone only.</string>
+    <string name="own_server_offer">Connect to %1$s? Save turns on live advice and the voice coach.</string>
+    <string name="own_server_code_invalid">That setup code is not complete. Ask for a new one.</string>
+    <string name="own_server_checking">Connecting. The first time can take a minute.</string>
+    <string name="own_server_connected">Connected. Live advice is on.</string>
     <string name="own_server_test_ok">The server answered.</string>
-    <string name="own_server_no_model">The server offers no model.</string>
+    <string name="own_server_choose">This server has several models. Choose one and save.</string>
+    <string name="own_server_no_model">The server offers no model that can chat.</string>
+    <string name="own_server_error_address">That address was not found. Check the spelling and this phone’s connection.</string>
+    <string name="own_server_error_silent">The server did not answer. Is its computer on, and can this phone reach it?</string>
+    <string name="own_server_error_certificate">The server’s certificate is not trusted, so Runline did not connect.</string>
+    <string name="own_server_error_key">The server refused the key. Scan the setup code again or check the key.</string>
+    <string name="own_server_error_asleep">The address works, but the AI behind it did not answer. Is its computer on?</string>
+    <string name="own_server_error_busy">The server is busy. Try again in a minute.</string>
+    <string name="own_server_error_model">The server does not have that model or refused the question.</string>
+    <string name="own_server_error_reply">The address answered, but not like an AI server. Check it.</string>
+    <string name="own_server_error_thinking">This model thinks for too long before it answers. Choose another one.</string>
 </resources>

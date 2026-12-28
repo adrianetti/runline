@@ -27,7 +27,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="runline" android:host="spotify-callback" />
+                <data android:scheme="runline" />
+                <data android:host="spotify-callback" />
+                <data android:host="own-server" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

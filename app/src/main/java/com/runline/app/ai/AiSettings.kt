@@ -110,17 +110,20 @@ object AiSettings {
     fun hasKey(
         context: Context,
         provider: String = load(context).provider,
-    ): Boolean = keyFile(context, option(provider)).exists()
+    ): Boolean = !option(provider).keyRequired || isKeyStored(context, provider)
 
-    fun validKey(value: String) = value.length in 20..512 && value.all { it.code in 33..126 }
+    fun isKeyStored(
+        context: Context,
+        provider: String,
+    ): Boolean = keyFile(context, option(provider)).exists()
 
     fun saveKey(
         context: Context,
         provider: String,
         value: String,
     ) {
-        require(validKey(value))
         val option = option(provider)
+        require(value.isNotEmpty() && option.acceptsKey(value))
         changed(context)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(option.keyAlias)) }
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
@@ -136,6 +139,11 @@ object AiSettings {
     }
 
     internal fun readKey(
+        context: Context,
+        provider: String,
+    ): String? = if (hasKey(context, provider) && !isKeyStored(context, provider)) "" else storedKey(context, provider)
+
+    private fun storedKey(
         context: Context,
         provider: String,
     ): String? =
