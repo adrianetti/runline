@@ -6,6 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 interface CoachAiProvider {
+    val rewrites: Int get() = 1
+
     fun message(
         key: String,
         model: String,
@@ -43,6 +45,7 @@ interface CoachAiProvider {
     fun warmUp(
         key: String,
         model: String,
+        system: String,
     ) {}
 }
 

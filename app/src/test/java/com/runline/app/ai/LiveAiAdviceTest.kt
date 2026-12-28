@@ -163,6 +163,10 @@ class LiveAiAdviceTest {
         assertNotNull(LiveAiAdvice.feelings("6 minutos 26 por kilómetro, más tranquilo que la media, y te sienta bien."))
         assertNotNull(LiveAiAdvice.language("Vamos, arrancamos suave y disfruta cada zancada. Wait, I must not add content beyond the point. The point says the run started.", spanish = true))
         assertNotNull(LiveAiAdvice.leaks("Vamos, arrancamos suave. Wait, I must not add content beyond the point."))
+        assertNotNull(LiveAiAdvice.language("3 kilómetros y 20 minutos, goal cumplido.", spanish = true))
+        assertNotNull(LiveAiAdvice.language("Kilometre 3 en 7 minutos 21, cada uno más rápido que el anterior.", spanish = true))
+        assertNull(LiveAiAdvice.language("Kilómetro 3 en 7 minutos 21, 400 metros más y listo.", spanish = true))
+        assertNull(LiveAiAdvice.language("Kilometre 3 in 7 minutes 21, goal in sight.", spanish = false))
         assertEquals(
             "Hombros sueltos y a disfrutar.",
             LiveAiAdvice

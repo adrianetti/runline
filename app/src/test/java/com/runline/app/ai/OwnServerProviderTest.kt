@@ -1,5 +1,6 @@
 package com.runline.app.ai
 
+import com.runline.app.core.CoachCue
 import com.sun.net.httpserver.HttpServer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -39,7 +40,8 @@ class OwnServerProviderTest {
     private fun reasonOf(block: () -> Unit) = assertThrows(AiFailure::class.java) { block() }.reason
 
     @Test fun aLiveLineIsAskedWithoutThinkingAndCostsNothing() {
-        val line = answering(answer(" Buen ritmo. ")).quickMessage("fake-key", model, "system", JSONObject().put("km", 5), 400)
+        val input = JSONObject().put("point", "Kilometre 5 is done.")
+        val line = answering(answer(" Buen ritmo. ")).quickMessage("fake-key", model, "system", input, 400)
         assertEquals("Buen ritmo.", line)
         val (path, body) = requests.single()
         assertEquals("POST /v1/chat/completions", path)
@@ -49,7 +51,10 @@ class OwnServerProviderTest {
         assertFalse(body.getJSONObject("chat_template_kwargs").getBoolean("enable_thinking"))
         val messages = body.getJSONArray("messages")
         assertEquals("system", messages.getJSONObject(0).getString("content"))
-        assertEquals("{\"km\":5}", messages.getJSONObject(1).getString("content"))
+        val brief = messages.getJSONObject(1).getString("content")
+        assertTrue(brief.contains("point: Kilometre 5 is done."))
+        assertFalse(brief.contains('{'))
+        assertEquals("[\"\\n\"]", body.getJSONArray("stop").toString())
         val metric = metrics.single()
         assertEquals(900L, metric.inputTokens)
         assertEquals(20L, metric.outputTokens)
@@ -111,9 +116,49 @@ class OwnServerProviderTest {
         assertEquals(AiFailure.Reason.RESPONSE, reasonOf { answering("{}").models("fake-key") })
     }
 
-    @Test fun warmingUpLoadsTheModelWithATinyRequestThatMayBeCutOff() {
-        answering(answer("Re", "length")).warmUp("fake-key", model)
-        assertTrue(requests.single().second!!.getInt("max_tokens") < 20)
+    @Test fun warmingUpLoadsTheModelAndTheCoachInstructionsWithATinyRequestThatMayBeCutOff() {
+        answering(answer("Re", "length")).warmUp("fake-key", model, "coach")
+        val body = requests.single().second!!
+        assertTrue(body.getInt("max_tokens") < 20)
+        assertEquals("coach", body.getJSONArray("messages").getJSONObject(0).getString("content"))
+    }
+
+    @Test fun aFlawedLineIsRewrittenUpToThreeTimesAndThenDropped() {
+        val good = "¡Tercer kilómetro en 7 minutos 22, qué bien!"
+        val wrong = "¡Kilómetro 4 en 7 minutos 22!"
+
+        fun spoken(vararg lines: String): String? {
+            val replies = ArrayDeque(lines.map(::answer))
+            requests.clear()
+            val provider =
+                OwnServerProvider({ method, path, _, sent, _ ->
+                    requests += "$method $path" to sent?.let(::JSONObject)
+                    AiHttpResponse(200, replies.removeFirst())
+                })
+            val third = LiveMilestone.of(CoachCue.Kilometre(3, 457.0, splitPaceSeconds = 441.6, previousSplitPaceSeconds = 460.9))
+            val call = LiveCall(LiveTrigger.MOMENT, LiveMoment.KILOMETRE, LiveFocus.SPLIT_DETAIL, 1)
+            return LiveAiAdvice.compose(provider, "fake-key", model, "Spanish", JSONObject(), call, milestone = third)?.text
+        }
+        assertEquals(good, spoken(wrong, wrong, wrong, good))
+        assertEquals(4, requests.size)
+        val last =
+            requests
+                .last()
+                .second!!
+                .getJSONArray("messages")
+                .getJSONObject(1)
+                .getString("content")
+        assertTrue(last.contains("rejected_draft: $wrong"))
+        assertNull(spoken(wrong, wrong, wrong, wrong, good))
+        assertEquals(1, AnthropicProvider().rewrites)
+    }
+
+    @Test fun rewritesStopWhenTheMomentToSpeakIsPassing() {
+        assertTrue(LiveAiAdvice.mayRewrite(1, instant = true, spentMs = 3_000))
+        assertTrue(LiveAiAdvice.mayRewrite(2, instant = true, spentMs = 2_000))
+        assertFalse(LiveAiAdvice.mayRewrite(2, instant = true, spentMs = 2_500))
+        assertTrue(LiveAiAdvice.mayRewrite(3, instant = false, spentMs = 2_500))
+        assertFalse(LiveAiAdvice.mayRewrite(3, instant = false, spentMs = 9_000))
     }
 
     @Test fun addressesAreHttpsOriginsOnly() {

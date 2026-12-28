@@ -6,7 +6,9 @@ An open-source Android app for runs, walks and hikes. GPS recording, local histo
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.26.2:** connect the AI to a server you own. Settings, AI, Connection, **My own server** takes an HTTPS address, a key and a model from any server that accepts OpenAI-style chat requests, such as llama.cpp. Its key is stored apart from the Anthropic key. [Own server](docs/AI.md#own-server).
+**New in 0.26.3:** the live coach is tuned for your own server. It asks in plain text, rewrites a bad line up to three times while there is still time to speak, and has the server ready before the first line. In 25 replayed activities it left one moment silent. [Own server](docs/AI.md#own-server).
+
+**In 0.26.2:** connect the AI to a server you own. Settings, AI, Connection, **My own server** takes an HTTPS address, a key and a model from any server that accepts OpenAI-style chat requests, such as llama.cpp. Its key is stored apart from the Anthropic key. [Own server](docs/AI.md#own-server).
 
 **In 0.26.1:** every Claude model is in the AI model dropdowns: Haiku 5.5 and 4.5, Sonnet 5.5, 5 and 4.6, Opus 5.5, 5, 4.8, 4.7 and 4.6, and Fable 5.2, 5.1 and 5. Pick Fable 5.2 for reviews and Smart goals without typing its ID. [AI](docs/AI.md).
 

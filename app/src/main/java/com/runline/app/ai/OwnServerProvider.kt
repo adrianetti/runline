@@ -32,6 +32,8 @@ class OwnServerProvider(
 ) : CoachAiProvider {
     private val calls = AiCalls(transport) { onMetric(it.copy(estimatedUsd = 0.0)) }
 
+    override val rewrites = LINE_REWRITES
+
     fun models(key: String): List<String> {
         val response = calls.send(key, AiCall("GET", "/v1/models", "", null, LIST_TIMEOUT_MS))
         return runCatching {
@@ -50,7 +52,10 @@ class OwnServerProvider(
     override fun warmUp(
         key: String,
         model: String,
-    ) = checkModel(key, model)
+        system: String,
+    ) {
+        send(key, model, request(model, system, "Ready?", CHECK_TOKENS), LOAD_TIMEOUT_MS)
+    }
 
     override fun message(
         key: String,
@@ -70,7 +75,9 @@ class OwnServerProvider(
         timeoutMs: Int,
         instant: Boolean,
     ): String {
-        fun line() = message(key, model, system, data, minOf(maxTokens, LINE_TOKENS), timeoutMs)
+        val body = request(model, system, LiveBrief.of(data), minOf(maxTokens, LINE_TOKENS)).put("stop", JSONArray().put("\n"))
+
+        fun line() = complete(send(key, model, body, timeoutMs))
         return try {
             line()
         } catch (failure: AiFailure) {
@@ -135,6 +142,7 @@ class OwnServerProvider(
 
     private companion object {
         const val CHECK_TOKENS = 8
+        const val LINE_REWRITES = 3
         const val LINE_TOKENS = 160
         const val LIST_TIMEOUT_MS = 15_000
         const val LOAD_TIMEOUT_MS = 60_000

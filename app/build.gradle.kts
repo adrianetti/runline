@@ -33,8 +33,8 @@ android {
         applicationId = "com.runline.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 37
-        versionName = "0.26.2"
+        versionCode = 38
+        versionName = "0.26.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

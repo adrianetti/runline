@@ -30,19 +30,31 @@ The app's defaults are `claude-haiku-5-5` for live advice and `claude-sonnet-5-5
 
 **Test connection** sends one tiny request to each selected model, so it checks the address, the key and the model together, and loads the model if the server had unloaded it.
 
-Requests go to `/v1/chat/completions`, with temperature 0.6. Live lines are asked with thinking off (`chat_template_kwargs.enable_thinking`) and at most 160 tokens; a line that runs past that is asked for once more. Reviews, the profile and Smart goals use light thinking and the same JSON schema as Anthropic. When a run starts, the app sends one tiny request so a sleeping model is loaded before the first spoken line. Usage counts tokens and shows no API cost.
+Requests go to `/v1/chat/completions`. Reviews, the profile and Smart goals use light thinking and the same JSON schema as Anthropic, at temperature 0.6. Usage counts tokens and shows no API cost.
 
-Measured on 28 December 2026 with `Qwen4-35B-A3B-UD-IQ4_XS` on llama.cpp with a 24 GB graphics card, replaying three recorded runs in Spanish from a computer on the same private network, against the stored `claude-haiku-5-5` replays of the same runs:
+Live lines are asked differently from Anthropic's, because a smaller open model fails in other ways:
+
+- **Plain text, not JSON** (`LiveBrief`). Given raw JSON, Qwen sometimes copied it back instead of speaking. The brief is labelled text that ends with one instruction.
+- **What lasts comes first.** The coach's instructions, the lines from earlier runs and those of this run open every request, so the server reuses what it has already read and only reads what is new.
+- **More rewrites.** A line that breaks a rule is written again up to three times instead of once, while the moment to speak has not passed (2.3 s for a kilometre or lap, 8 s otherwise). Requests cost nothing here and a rewrite takes well under a second.
+- **Thinking off**, temperature 0.6, at most 160 tokens, stopping at the end of the line.
+- **Warm-up.** When a run starts, one tiny request loads the model and has it read the coach's instructions before the first line.
+
+Measured with 25 activities (five recorded, 20 synthetic), Qwen 4 35B on a home computer against stored Haiku 5.5 replays, from a computer on the same private network and with two activities replayed at a time:
 
 | | Qwen 4 35B, own server | Haiku 5.5 |
-|---|---|---|
-| Median answer | 1.0 s | 0.9 s |
-| 90th percentile | 1.7 s | 3.5 s |
-| Slowest | 3.1 s | 7.8 s |
-| Answers over 3.5 s | 0 of 77 | 7 of 75 |
-| Lines spoken by the live coach | 48 of 50 | 50 of 50 |
+| --- | --- | --- |
+| Lines the live coach wrote | 447 | 435 |
+| Recorded phrase used instead | 38 | 46 |
+| Moments with nothing said | 1 | 11 |
+| Median answer | 0.93 s | 0.76 s |
+| 90th percentile | 1.36 s | 2.32 s |
+| Answers over 3.5 s | 3 of 683 | 27 of 686 |
+| Coach feel, 0 to 100, scored by Sonnet 5.5 | 52 | 55 |
+| Lines scored wrong | 7% | 9% |
+| Lines scored unclear | 15% | 7% |
 
-Its Spanish is slightly less polished than Haiku's. Reviews take 5 to 10 seconds. A mobile connection adds its own delay, which was not measured.
+The own server is steadier and loses fewer moments; Haiku writes clearer Spanish. A speaking guide with examples and lower temperatures were tried and dropped: the gain was within noise and they caused 50 to 70% more rejected drafts.
 
 ## Live coach
 

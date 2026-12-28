@@ -1660,7 +1660,6 @@
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$"goal" -&gt; if (point.id.startsWith("goal/reached")) listOf(LiveStyle.CELEBRATE) else listOf(LiveStyle.LOOK_AHEAD, LiveStyle.NUMBER_FIRST, LiveStyle.PUNCHY)</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$.</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$?:</ID>
-    <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$input.put("rejected_draft", JSONObject().put("text", first).put("problem", flaw).put("instruction", "Write a different line that fixes this."))</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$internal fun asks(line: String): String?</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$internal fun leaks(line: String): String?</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$private const val AGREEING = "(?:(?:tranquil|relajad|list|suelt|concentrad|c[oó]mod|centrad|enter|cansad|content|lanzad|sobrad|enchufad|erguid|fresc|preparad|motivad|segur|hech)[oa]s?|(?:alt|liger)as?)"</ID>
@@ -1672,8 +1671,6 @@
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$private val VOCATIVE_ADJECTIVE = Regex("(?:^|[.!¡?¿,;]\\s*)(?:tranquil|relajad|concentrad)[oa]s?\\b|(?:^|[.!¡?¿,;]\\s*)list[oa]s?\\s*[,.!]")</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$return "\"$agreeing\" gives the runner (or you) a gender. Reword so it fits anyone: describe the action or a body part instead, like con la cabeza alta, con calma, con soltura."</ID>
     <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$return if (FEELINGS.containsMatchIn(text)) "It says how they feel or look, which you cannot know. Say what the run shows instead." else null</ID>
-    <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$return if (wrong(line) || sentences.any(::wrong)) (if (spanish) "It is not all in Spanish." else "It is not all in English.") else null</ID>
-    <ID>MaxLineLength:LiveAiAdvice.kt$LiveAiAdvice$val second = runCatching { clean(provider.quickMessage(key, model, system(language), input, 400, 8_000, instant), spanish) }.getOrNull() ?: return null</ID>
     <ID>MaxLineLength:LiveAiAdviceTest.kt$LiveAiAdviceTest$.</ID>
     <ID>MaxLineLength:LiveAiAdviceTest.kt$LiveAiAdviceTest$AiHttpResponse(200, """{"stop_reason":"end_turn","content":[{"type":"text","text":"Lovely steady work, keep those shoulders loose."}]}""")</ID>
     <ID>MaxLineLength:LiveAiAdviceTest.kt$LiveAiAdviceTest$AiHttpResponse(200, JSONObject().put("stop_reason", "end_turn").put("content", JSONArray().put(JSONObject().put("type", "text").put("text", queue.removeFirst()))).toString())</ID>
