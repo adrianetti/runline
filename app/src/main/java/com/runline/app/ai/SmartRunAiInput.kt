@@ -9,6 +9,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object SmartRunAiInput {
+    private const val RATIONALE_LIMIT = 240
+
     fun history(
         runs: List<RunSession>,
         details: (String) -> ActivityDetails,
@@ -152,6 +154,12 @@ object SmartRunAiInput {
         return parse(text)
     }
 
+    private fun wholeSentences(text: String): String {
+        if (text.length <= RATIONALE_LIMIT) return text
+        val end = text.take(RATIONALE_LIMIT + 1).lastIndexOf(". ")
+        return text.take(end + 1)
+    }
+
     fun parse(text: String): SmartRunSuggestion =
         try {
             require(text.length <= 8_000)
@@ -186,8 +194,8 @@ object SmartRunAiInput {
             }
 
             fun integer(name: String): Int? = number(name)?.also { require(it >= 0 && it <= Int.MAX_VALUE && it % 1.0 == 0.0) }?.toInt()
-            val rationale = json.getString("rationale").trim().replace(Regex("\\s+"), " ")
-            require(rationale.length in 1..240 && !rationale.contains("http", true) && !rationale.contains('<'))
+            val rationale = wholeSentences(json.getString("rationale").trim().replace(Regex("\\s+"), " "))
+            require(rationale.isNotEmpty() && !rationale.contains("http", true) && !rationale.contains('<'))
             val suggestion =
                 SmartRunSuggestion(
                     SmartRunGoalType.valueOf(json.getString("goal_type")),

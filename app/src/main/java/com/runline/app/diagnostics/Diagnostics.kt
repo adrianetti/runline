@@ -86,10 +86,11 @@ object Diagnostics {
     fun provider(
         context: Context,
         operation: String,
+        config: AiConfig,
         runId: String? = null,
-    ): AnthropicProvider {
+    ): CoachAiProvider {
         val app = context.applicationContext
-        return AnthropicProvider(onMetric = { m ->
+        return config.coachProvider { m ->
             val value =
                 JSONObject()
                     .put("version", 1)
@@ -108,7 +109,7 @@ object Diagnostics {
                     .put("estimated_usd", m.estimatedUsd ?: JSONObject.NULL)
                     .put("failure", m.failure ?: JSONObject.NULL)
             runCatching { log(app).append("usage", value) }
-        })
+        }
     }
 
     fun delete(

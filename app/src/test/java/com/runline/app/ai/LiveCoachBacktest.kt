@@ -14,9 +14,20 @@ import kotlin.math.roundToInt
 class LiveCoachBacktest {
     private val dir get() = System.getenv("RUNLINE_BACKTEST_DIR")
     private val key get() = System.getenv("ANTHROPIC_API_KEY")
+    private val server get() = System.getenv("RUNLINE_BACKTEST_SERVER")
+    private val liveKey get() = if (server == null) key else System.getenv("RUNLINE_BACKTEST_SERVER_KEY")
+
     private val variant get() = System.getenv("RUNLINE_BACKTEST_VARIANT") ?: "work"
 
-    private fun step(name: String) = !dir.isNullOrBlank() && !key.isNullOrBlank() && System.getenv("RUNLINE_BACKTEST_STEP") == name
+    private fun liveProvider(onMetric: (AiRequestMetric) -> Unit): CoachAiProvider {
+        val own = server ?: return AnthropicProvider(onMetric = onMetric)
+        return OwnServerProvider(HttpAiTransport(own), onMetric)
+    }
+
+    private fun step(
+        name: String,
+        needed: String? = key,
+    ) = !dir.isNullOrBlank() && !needed.isNullOrBlank() && System.getenv("RUNLINE_BACKTEST_STEP") == name
 
     private fun recorded(): List<JSONObject> {
         val file = File(dir, "sessions.json")
@@ -39,7 +50,7 @@ class LiveCoachBacktest {
     private fun all(): Map<String, JSONObject> = recorded().associateBy { it.getString("id") }
 
     @Test fun replay() {
-        assumeTrue(step("replay"))
+        assumeTrue(step("replay", liveKey))
         val live = (System.getenv("RUNLINE_BACKTEST_MODE") ?: "live") == "live"
         val out = File(dir, variant).apply { mkdirs() }
         val catalog = all()
@@ -181,7 +192,7 @@ class LiveCoachBacktest {
         val schedule = CoachSpeechSchedule()
         val plan = LiveCoachPlan(variety = System.getenv("RUNLINE_BACKTEST_VARIETY")?.toIntOrNull() ?: full.id.hashCode())
         val metrics = mutableListOf<AiRequestMetric>()
-        val provider = AnthropicProvider(onMetric = { synchronized(metrics) { metrics += it } })
+        val provider = liveProvider { synchronized(metrics) { metrics += it } }
         val activeAt = activeOffsets(full)
         val said = mutableListOf<AiSpokenFeedback>()
         val used = mutableListOf<String>()
@@ -225,7 +236,7 @@ class LiveCoachBacktest {
             val began = System.nanoTime()
             val answer =
                 runCatching {
-                    LiveAiAdvice.compose(provider, key!!, model, language, request, call, used.toList(), milestone) { draft, problem ->
+                    LiveAiAdvice.compose(provider, liveKey!!, model, language, request, call, used.toList(), milestone) { draft, problem ->
                         synchronized(events) {
                             events.put(
                                 JSONObject()

@@ -1,14 +1,14 @@
 # Optional AI coaching and smart goals
 
-Runline records activities and runs its local voice coach without an AI account. Anthropic is the first provider behind `CoachAiProvider`; OpenAI is not yet implemented. The optional AI features are live advice, completed-activity reviews and an explicitly requested suggestion for the next run. There is no calendar planner or automatic plan-update feature.
+Runline records activities and runs its local voice coach without an AI account. Two providers sit behind `CoachAiProvider`: Anthropic, and the runner's own server (any server with OpenAI-style chat requests, such as llama.cpp). The optional AI features are live advice, completed-activity reviews and an explicitly requested suggestion for the next run. There is no calendar planner or automatic plan-update feature.
 
 ## Setup and data
 
-Open **Settings → AI**, choose Anthropic, enter an API key and enable the module. Models and the optional overall goal can be edited while the module is off. Opening settings does not contact a provider. **Test connection** explicitly checks access to the selected models, once if both selections are the same; it does not generate coaching or prove that a paid generation will succeed. Save is separate from testing.
+Open **Settings → AI**, choose Anthropic or [your own server](#own-server), enter an API key and enable the module. Models and the optional overall goal can be edited while the module is off. Opening settings does not contact a provider. **Test connection** explicitly checks access to the selected models, once if both selections are the same; it does not generate coaching or prove that a paid generation will succeed. Save is separate from testing.
 
-The key is encrypted with AES-256-GCM using a non-exportable Android Keystore key. Ciphertext lives in `noBackupFilesDir`; neither plaintext nor ciphertext enters exports, app-instance Bundles, logs or the repository. The manifest disables backups and device transfer. This reduces extraction risk; it does not make an unlocked or compromised device immune to access. Credentials are sent only to the fixed HTTPS origin `api.anthropic.com`; redirects are disabled.
+The key is encrypted with AES-256-GCM using a non-exportable Android Keystore key. Ciphertext lives in `noBackupFilesDir`; neither plaintext nor ciphertext enters exports, app-instance Bundles, logs or the repository. The manifest disables backups and device transfer. This reduces extraction risk; it does not make an unlocked or compromised device immune to access. Each provider has its own key file and Keystore key, so one provider's key is never sent to the other. The Anthropic key goes only to the fixed HTTPS origin `api.anthropic.com`, the own-server key only to the HTTPS address you typed; redirects are disabled.
 
-Requests spend the user's Anthropic API credits. **Live advice**, **Automatic reviews** and **Daily suggestion** have independent switches, initially off. **All AI features** controls all three and enables the module, subject to key validation on Save. Profile and title/note sharing remain separate. Daily suggestion authorizes one automatic preparation attempt per local day on an idle Run screen visit; explicit retry and manual reviews can incur additional requests. Opening Settings alone does not send a coaching request.
+Anthropic requests spend the user's API credits. **Live advice**, **Automatic reviews** and **Daily suggestion** have independent switches, initially off. **All AI features** controls all three and enables the module, subject to key validation on Save. Profile and title/note sharing remain separate. Daily suggestion authorizes one automatic preparation attempt per local day on an idle Run screen visit; explicit retry and manual reviews can incur additional requests. Opening Settings alone does not send a coaching request.
 
 Activity summaries can include type, active/GPS-observed time, distance, pace, estimated ascent/descent, splits and confidently detected lap/quarter comparisons. Saved effort and routine are labeled self-reported. **Include activity titles and notes** is a separate, initially off option; supplied text is treated as data rather than instructions. Raw GPS coordinates and photos are never included. Map tile requests remain a separate feature.
 
@@ -19,6 +19,30 @@ Activity summaries can include type, active/GPS-observed time, distance, pace, e
 Saving or clearing the goal/profile invalidates stale AI responses and clears recent spoken-context memory. Settings/key changes also invalidate pending work. The model is instructed not to quote health notes aloud; this instruction is not a guarantee of model behavior.
 
 The app's defaults are `claude-haiku-5-5` for live advice and `claude-sonnet-5-5` for reviews and Smart goals. Dropdowns list every Claude model open to all accounts (Haiku 5.5 and 4.5; Sonnet 5.5, 5 and 4.6; Opus 5.5, 5, 4.8, 4.7 and 4.6; Fable 5.2, 5.1 and 5) plus a Custom model ID, without fetching a model list. A model saved earlier as a custom ID that is now in the list shows as that preset. Messages use `/v1/messages`, API version `2026-10-21` and Bearer authorization. Errors map to local messages without echoing response bodies or credentials. Model availability and account access still depend on Anthropic. See the [model catalog](https://platform.claude.com/docs/en/models/overview) and [Messages API](https://platform.claude.com/docs/en/api/messages/create).
+
+## Own server
+
+**Settings → AI → Connection → My own server** sends every AI feature to a server the runner owns instead of Anthropic. It takes three things:
+
+- **Server address:** an HTTPS address with no path, user name or query, such as `https://server.example`. Plain HTTP is refused. No address ships in the app. A private network such as Tailscale works if the phone is connected to it and the server has a trusted certificate.
+- **API key:** required, 20 to 512 characters, encrypted on the phone in its own file.
+- **Model ID:** leave both model fields on **Custom model…** and empty, and **Test connection** fills in the first model the server offers.
+
+**Test connection** sends one tiny request to each selected model, so it checks the address, the key and the model together, and loads the model if the server had unloaded it.
+
+Requests go to `/v1/chat/completions`, with temperature 0.6. Live lines are asked with thinking off (`chat_template_kwargs.enable_thinking`) and at most 160 tokens; a line that runs past that is asked for once more. Reviews, the profile and Smart goals use light thinking and the same JSON schema as Anthropic. When a run starts, the app sends one tiny request so a sleeping model is loaded before the first spoken line. Usage counts tokens and shows no API cost.
+
+Measured on 28 December 2026 with `Qwen4-35B-A3B-UD-IQ4_XS` on llama.cpp with a 24 GB graphics card, replaying three recorded runs in Spanish from a computer on the same private network, against the stored `claude-haiku-5-5` replays of the same runs:
+
+| | Qwen 4 35B, own server | Haiku 5.5 |
+|---|---|---|
+| Median answer | 1.0 s | 0.9 s |
+| 90th percentile | 1.7 s | 3.5 s |
+| Slowest | 3.1 s | 7.8 s |
+| Answers over 3.5 s | 0 of 77 | 7 of 75 |
+| Lines spoken by the live coach | 48 of 50 | 50 of 50 |
+
+Its Spanish is slightly less polished than Haiku's. Reviews take 5 to 10 seconds. A mobile connection adds its own delay, which was not measured.
 
 ## Live coach
 
@@ -54,7 +78,7 @@ A line that fails is asked for again once with the reason. A second failure is d
 
 **Coach log.** Each request and its outcome are written to the activity's coach log (and so to **Export data** → `coach-log.json`) as `ai_requested`, `ai_ready` with the observation it voiced, `ai_silent`, `ai_failed` with the reason, or `ai_discarded`, with the latency. Prompts, answers that were not spoken and the key are never logged.
 
-**Backtest.** `LiveCoachBacktest` replays recorded activities (a `points.csv` from **Export data**, or a GPX) through `CoachEngine`, the real `CoachSpeechSchedule`, `LiveCoachPlan` and the provider, writes what the runner would have heard, and has `claude-sonnet-5-5` grade every line against the run's data: accurate, clear, specific, useful, voice, fresh, and whether it asks for a reply, plus a 0–100 "coach feel" for the whole run. It is skipped unless `RUNLINE_BACKTEST_DIR` and `ANTHROPIC_API_KEY` are set, so CI never calls the provider. Run with only the built-in coach it reproduces the phone's real coach log of 10 November 2026 line for line, to the second.
+**Backtest.** `LiveCoachBacktest` replays recorded activities (a `points.csv` from **Export data**, or a GPX) through `CoachEngine`, the real `CoachSpeechSchedule`, `LiveCoachPlan` and the provider, writes what the runner would have heard, and has `claude-sonnet-5-5` grade every line against the run's data: accurate, clear, specific, useful, voice, fresh, and whether it asks for a reply, plus a 0–100 "coach feel" for the whole run. It is skipped unless `RUNLINE_BACKTEST_DIR` and `ANTHROPIC_API_KEY` are set, so CI never calls the provider. `RUNLINE_BACKTEST_SERVER` and `RUNLINE_BACKTEST_SERVER_KEY` replay with an own server instead. Run with only the built-in coach it reproduces the phone's real coach log of 10 November 2026 line for line, to the second.
 
 Progress on three of the developer's runs (3 km with a time goal and history, 10 km with a distance goal, 4.7 km without a goal; the third was held out: only its scores were looked at). Coach feel is the mean of the three, two gradings each; grading noise is about ±3.
 

@@ -20,11 +20,11 @@
     <string name="ai_remove_key">Eliminar clave</string>
     <string name="ai_key_removed">Clave eliminada. La IA está desactivada.</string>
     <string name="ai_fields_invalid">Usa identificadores de modelo Claude válidos y un intervalo de 3 a 10 minutos.</string>
-    <string name="ai_need_setup">Activa Anthropic y añade tu clave en Coach con IA primero.</string>
-    <string name="ai_error_key">Comprueba tu clave de Anthropic y el acceso de tu cuenta.</string>
+    <string name="ai_need_setup">Activa la IA y añade tu clave en Coach con IA primero.</string>
+    <string name="ai_error_key">Comprueba tu clave de API y su acceso.</string>
     <string name="ai_error_model">Ese modelo o consulta no está disponible. Comprueba el identificador y el acceso de tu cuenta.</string>
     <string name="ai_error_rate">Hay una consulta en curso o se ha alcanzado el límite de la API. Inténtalo más tarde.</string>
-    <string name="ai_error_network">No se ha podido conectar con Anthropic. La grabación y la guía local siguen funcionando.</string>
+    <string name="ai_error_network">No se ha podido conectar con el servicio de IA. Si usas tu propio servidor, comprueba que este teléfono llega a él. La grabación y la guía local siguen funcionando.</string>
     <string name="ai_error_response">No se ha podido usar la respuesta. Tus datos anteriores se conservan; inténtalo de nuevo.</string>
     <string name="ai_error_storage">No se ha podido guardar de forma segura. Comprueba el almacenamiento e inténtalo de nuevo.</string>
     <string name="ai_working">Pensando… Puedes cerrar esta pantalla; el resultado se guarda al terminar.</string>

@@ -13,7 +13,7 @@ class ReviewCardTest {
     }
 
     @Test fun rejectsLongEmptyMarkupAndUnstructuredResponses() {
-        for (text in listOf("", "a".repeat(201), "<script>hello</script>", "https://example.com", "hello\nworld")) {
+        for (text in listOf("", "x", "a".repeat(201), "<script>hello</script>", "https://example.com", "hello\nworld")) {
             assertThrows(Exception::class.java) { ReviewCard.parse(valid.json().put("win", text).toString()) }
         }
         assertThrows(Exception::class.java) { ReviewCard.parse("Just some plain text") }

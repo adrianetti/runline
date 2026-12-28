@@ -48,7 +48,7 @@ Actual app screens with synthetic demo data. [Image details](docs/images/README.
 2. Choose **Run**, **Walk** or **Hike**, allow precise location, and tap **Start** outdoors.
 3. **Pause**, **Resume** or **Finish**; find saved recordings in **Activities**.
 
-Recordings stay on your phone. **Export important activities before uninstalling or clearing app data.** Maps need internet; AI is off by default and uses your own Anthropic key.
+Recordings stay on your phone. **Export important activities before uninstalling or clearing app data.** Maps need internet; AI is off by default and uses your own Anthropic key or your own server.
 
 ## Build
 

@@ -30,8 +30,8 @@ data class AiRequestMetric(
                 }
 
             fun count(name: String): Long? = (usage?.opt(name) as? Number)?.toLong()?.takeIf { it in 0..100_000_000 }
-            val input = count("input_tokens")
-            val output = count("output_tokens")
+            val input = count("input_tokens") ?: count("prompt_tokens")
+            val output = count("output_tokens") ?: count("completion_tokens")
             val read = count("cache_read_input_tokens")
             val write = count("cache_creation_input_tokens")
             val cost =

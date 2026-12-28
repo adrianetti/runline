@@ -39,6 +39,11 @@ interface CoachAiProvider {
         key: String,
         model: String,
     )
+
+    fun warmUp(
+        key: String,
+        model: String,
+    ) {}
 }
 
 data class AiHttpResponse(
@@ -63,16 +68,17 @@ class AiFailure(
 }
 
 class AnthropicProvider(
-    private val transport: AiTransport = HttpAiTransport(),
-    private val onMetric: (AiRequestMetric) -> Unit = {},
+    transport: AiTransport = HttpAiTransport("https://api.anthropic.com", mapOf("anthropic-version" to "2026-10-21")),
+    onMetric: (AiRequestMetric) -> Unit = {},
 ) : CoachAiProvider {
+    private val calls = AiCalls(transport, onMetric)
+
     override fun checkModel(
         key: String,
         model: String,
     ) {
         require(AiConfig.validModel(model))
-        val response = tracked("GET", "/v1/models/$model", key, model, null, 15_000)
-        checkResponse(response)
+        val response = calls.send(key, AiCall("GET", "/v1/models/$model", model, null, 15_000))
         if (runCatching { JSONObject(response.body).getString("id").isNotBlank() }.getOrDefault(false).not()) throw AiFailure(AiFailure.Reason.RESPONSE)
     }
 
@@ -146,8 +152,7 @@ class AnthropicProvider(
                 ),
             )
         }
-        val response = tracked("POST", "/v1/messages", key, model, body.toString(), timeoutMs)
-        checkResponse(response)
+        val response = calls.send(key, AiCall("POST", "/v1/messages", model, body.toString(), timeoutMs))
         return runCatching {
             val json = JSONObject(response.body)
             require(json.optString("stop_reason") != "max_tokens")
@@ -165,43 +170,12 @@ class AnthropicProvider(
     }
 
     private enum class Quick { INSTANT, BRIEF }
-
-    private fun tracked(
-        method: String,
-        path: String,
-        key: String,
-        model: String,
-        body: String?,
-        timeout: Int,
-    ): AiHttpResponse {
-        val at = System.currentTimeMillis()
-        val start = System.nanoTime()
-        var response: AiHttpResponse? = null
-        var failure: String? = null
-        try {
-            return transport.request(method, path, key, body, timeout).also { response = it }
-        } catch (error: Exception) {
-            failure = (error as? AiFailure)?.reason?.name ?: "NETWORK"
-            throw error
-        } finally {
-            runCatching { onMetric(AiRequestMetric.from(model, method, response, at, (System.nanoTime() - start) / 1_000_000, failure)) }
-        }
-    }
-
-    private fun checkResponse(response: AiHttpResponse) {
-        if (response.status in 200..299) return
-        throw AiFailure(
-            when (response.status) {
-                401, 403 -> AiFailure.Reason.KEY
-                400, 404 -> AiFailure.Reason.MODEL
-                429 -> AiFailure.Reason.RATE_LIMIT
-                else -> AiFailure.Reason.NETWORK
-            },
-        )
-    }
 }
 
-class HttpAiTransport : AiTransport {
+class HttpAiTransport(
+    private val origin: String,
+    private val headers: Map<String, String> = emptyMap(),
+) : AiTransport {
     override fun request(
         method: String,
         path: String,
@@ -210,7 +184,7 @@ class HttpAiTransport : AiTransport {
         timeoutMs: Int,
     ): AiHttpResponse {
         require(path.startsWith("/v1/") && !path.contains('?'))
-        val connection = URL("https://api.anthropic.com$path").openConnection() as HttpURLConnection
+        val connection = URL(origin + path).openConnection() as HttpURLConnection
         val deadline = interrupter.schedule({ connection.disconnect() }, timeoutMs.toLong() + 10_000, java.util.concurrent.TimeUnit.MILLISECONDS)
         try {
             connection.requestMethod = method
@@ -218,7 +192,7 @@ class HttpAiTransport : AiTransport {
             connection.connectTimeout = 10_000
             connection.readTimeout = timeoutMs
             connection.setRequestProperty("Authorization", "Bearer $key")
-            connection.setRequestProperty("anthropic-version", "2026-10-21")
+            headers.forEach(connection::setRequestProperty)
             connection.setRequestProperty("Content-Type", "application/json")
             if (body != null) {
                 val bytes = body.toByteArray(Charsets.UTF_8)

@@ -44,7 +44,7 @@ data class ReviewCard(
             ): String {
                 val value = data.get(name) as? String ?: error("Invalid field")
                 val clean = value.trim()
-                require(clean.length in 1..max && clean.none { it.isISOControl() } && !clean.contains("http", true) && !clean.contains('<'))
+                require(clean.length in 2..max && clean.none { it.isISOControl() } && !clean.contains("http", true) && !clean.contains('<'))
                 return clean
             }
             return ReviewCard(field("headline", 75), field("win", 200), field("focus", 200), field("next_session", 260)).also {

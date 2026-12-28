@@ -325,6 +325,9 @@ class SmartRunAiInputTest {
         failure(AiFailure.Reason.RESPONSE) { SmartRunAiInput.parse(rest().put("effort", "ALL_OUT").toString()) }
         failure(AiFailure.Reason.RESPONSE) { SmartRunAiInput.parse(rest().put("duration_minutes", "20").toString()) }
         failure(AiFailure.Reason.RESPONSE) { SmartRunAiInput.parse(rest().put("rationale", "x".repeat(241)).toString()) }
+        val fits = "You ran 8.5 km today, your longest so far."
+        val long = SmartRunAiInput.parse(rest().put("rationale", "$fits ${"Resting helps ".repeat(20)}now.").toString())
+        assertEquals(fits, long.rationale)
     }
 
     @Test fun threeKmHistoryDoesNotClampAnAiChosenFiveKmProgression() {

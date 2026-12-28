@@ -43,6 +43,7 @@ class AiRunCoach(
     private var currentTerrain = CoachTerrain.UNKNOWN
     private val usedPoints = mutableListOf<String>()
     private var remembered: Pair<String, List<String>>? = null
+    private var warmedRunId: String? = null
 
     val leading: Boolean @Synchronized get() = !closed && active && plan.healthy && enabled()
 
@@ -94,6 +95,7 @@ class AiRunCoach(
             generation++
             return
         }
+        warmUp(run.id, settings)
         if (!gpsFresh || busy) return
         val call = plan.next(run.activeDurationMs, settings.intervalMinutes) ?: return
         launch(run, goalConfig, terrain, settings, call, null) { line, valid, label, latency ->
@@ -104,6 +106,18 @@ class AiRunCoach(
             } else {
                 onEvent("ai_discarded", "$label ${if (latency > ARRIVE_WITHIN_MS) "late" else "context_changed"}", latency)
             }
+        }
+    }
+
+    private fun warmUp(
+        run: String,
+        settings: AiConfig,
+    ) {
+        if (warmedRunId == run) return
+        warmedRunId = run
+        worker.execute {
+            val key = AiSettings.readKey(context, settings.provider) ?: return@execute
+            runCatching { Diagnostics.provider(context, "warm_up", settings, run).warmUp(key, settings.liveModel) }
         }
     }
 
@@ -183,7 +197,7 @@ class AiRunCoach(
                         throw AiFailure(AiFailure.Reason.STORAGE)
                     }
                     if (AiSettings.revision() != settingsRevision || AiSettings.load(context) != settings) throw AiFailure(AiFailure.Reason.DISABLED)
-                    val key = AiSettings.readKey(context) ?: throw AiFailure(AiFailure.Reason.KEY)
+                    val key = AiSettings.readKey(context, settings.provider) ?: throw AiFailure(AiFailure.Reason.KEY)
                     val language =
                         AppLanguage
                             .localizedContext(context)
@@ -219,7 +233,7 @@ class AiRunCoach(
                     }
                     Triple(
                         LiveAiAdvice.compose(
-                            Diagnostics.provider(context, "live", run.id),
+                            Diagnostics.provider(context, "live", settings, run.id),
                             key,
                             settings.liveModel,
                             if (language == "es") "Spanish" else "English",

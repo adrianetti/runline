@@ -94,7 +94,7 @@ object AiWork {
     private fun credentials(context: Context): Pair<AiConfig, String> {
         val config = AiSettings.load(context)
         if (!config.enabled) throw AiFailure(AiFailure.Reason.DISABLED)
-        return config to (AiSettings.readKey(context) ?: throw AiFailure(AiFailure.Reason.KEY))
+        return config to (AiSettings.readKey(context, config.provider) ?: throw AiFailure(AiFailure.Reason.KEY))
     }
 
     fun review(
@@ -166,7 +166,7 @@ object AiWork {
             val card =
                 ReviewAi.request(
                     com.runline.app.diagnostics.Diagnostics
-                        .provider(app, "review", run.id),
+                        .provider(app, "review", config, run.id),
                     key,
                     config.reviewModel,
                     language(app),
@@ -217,7 +217,7 @@ object AiWork {
             val result =
                 ProfileAi.request(
                     com.runline.app.diagnostics.Diagnostics
-                        .provider(app, "profile"),
+                        .provider(app, "profile", config),
                     key,
                     config.reviewModel,
                     language(app),

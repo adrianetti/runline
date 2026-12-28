@@ -4,7 +4,7 @@
     <string name="smart_overall_goal">Overall goal · optional</string>
     <string name="smart_overall_goal_hint">For example: half marathon in April. Included when you use AI.</string>
     <string name="smart_ai_review_model">Reviews and smart goals</string>
-    <string name="smart_ai_disclosure">Anthropic receives activity summaries, effort, routine and your optional overall goal. Titles and notes are shared only if selected; runner-profile sharing is separate. Raw GPS points and photos are never sent. Requests use your API credits. Live advice and automatic reviews have their own switches. Smart goals run only when you ask. Your key is encrypted on this phone.</string>
+    <string name="smart_ai_disclosure">The AI connection you choose, Anthropic or your own server, receives activity summaries, effort, routine and your optional overall goal. Titles and notes are shared only if selected; runner-profile sharing is separate. Raw GPS points and photos are never sent. Anthropic requests use your API credits. Live advice and automatic reviews have their own switches. Smart goals run only when you ask. Your key is encrypted on this phone.</string>
     <string name="smart_goal_context">Uses your recent runs and saved effort.</string>
     <string name="smart_goal_analyze">Suggest a run</string>
     <string name="smart_goal_analyze_again">Suggest again</string>
