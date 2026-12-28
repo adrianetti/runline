@@ -2,7 +2,7 @@
 <resources>
     <string name="ai_v8_title">AI</string>
     <string name="ai_v8_enabled">Enable AI</string>
-    <string name="ai_v8_summary">Activity summaries go to Anthropic, with your API credits, or to your own server. GPS points and photos stay on this phone.</string>
+    <string name="ai_v8_summary">Sends summaries to Anthropic, using your API credits, or your own server. GPS points and photos stay on this phone.</string>
     <string name="ai_v8_data_costs">Data and API costs</string>
     <string name="ai_v8_hide_details">Hide details</string>
     <string name="ai_v8_connection">Connection</string>

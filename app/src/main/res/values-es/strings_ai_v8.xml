@@ -2,7 +2,7 @@
 <resources>
     <string name="ai_v8_title">IA</string>
     <string name="ai_v8_enabled">Activar IA</string>
-    <string name="ai_v8_summary">Envía resúmenes a Anthropic, con saldo de tu API, o a tu propio servidor. Puntos GPS y fotos no salen del teléfono.</string>
+    <string name="ai_v8_summary">Envía resúmenes a Anthropic (saldo de tu API) o a tu servidor. Puntos GPS y fotos no salen del teléfono.</string>
     <string name="ai_v8_data_costs">Datos y costes de API</string>
     <string name="ai_v8_hide_details">Ocultar detalles</string>
     <string name="ai_v8_connection">Conexión</string>
