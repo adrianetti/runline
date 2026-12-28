@@ -117,7 +117,8 @@ class AiRunCoach(
         warmedRunId = run
         worker.execute {
             val key = AiSettings.readKey(context, settings.provider) ?: return@execute
-            runCatching { Diagnostics.provider(context, "warm_up", settings, run).warmUp(key, settings.liveModel) }
+            val provider = Diagnostics.provider(context, "warm_up", settings, run)
+            runCatching { provider.warmUp(key, settings.liveModel, LiveAiAdvice.system(language())) }
         }
     }
 
@@ -198,11 +199,6 @@ class AiRunCoach(
                     }
                     if (AiSettings.revision() != settingsRevision || AiSettings.load(context) != settings) throw AiFailure(AiFailure.Reason.DISABLED)
                     val key = AiSettings.readKey(context, settings.provider) ?: throw AiFailure(AiFailure.Reason.KEY)
-                    val language =
-                        AppLanguage
-                            .localizedContext(context)
-                            .resources.configuration.locales[0]
-                            .language
                     val profile = RunnerProfileStore(context).snapshot()
                     val runnerGoal = RunnerGoalStore(context).snapshot()
                     val runs = RunStore(context)
@@ -236,7 +232,7 @@ class AiRunCoach(
                             Diagnostics.provider(context, "live", settings, run.id),
                             key,
                             settings.liveModel,
-                            if (language == "es") "Spanish" else "English",
+                            language(),
                             input,
                             call,
                             used,
@@ -279,6 +275,14 @@ class AiRunCoach(
                 }
             }
         }
+    }
+
+    private fun language(): String {
+        val locale =
+            AppLanguage
+                .localizedContext(context)
+                .resources.configuration.locales[0]
+        return if (locale.language == "es") "Spanish" else "English"
     }
 
     private fun earlierLines(

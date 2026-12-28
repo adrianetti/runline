@@ -14,7 +14,12 @@ data class LiveLine(
 object LiveAiAdvice {
     const val MAX_WORDS = 45
     const val MAX_CHARS = 300
+    private const val INSTANT_REWRITE_MS = 2_300L
+    private const val REWRITE_MS = 8_000L
+    private const val NANOS_PER_MS = 1_000_000L
     private const val PHRASE_WORDS = 4
+    private const val RUNNING_WORDS = "kilomet(?:re|er)s?|minutes?|seconds?|metres?|laps?|goal|pace|steps?|easy|setups?"
+    private val RUNNING_ENGLISH = Regex("\\b($RUNNING_WORDS)\\b", RegexOption.IGNORE_CASE)
     private const val PINNED_START = "(?:^|[.!¡?¿,;]\\s*)(?:sigue\\s+|mantente\\s+)?clavad[oa]s?\\b"
     private const val SECOND_PERSON = "\\b(?:est[aá]s|vas|sigues|vienes|te mantienes|te veo)"
     private const val PINNED_AFTER_VERB = "$SECOND_PERSON\\s+(?:muy\\s+|bien\\s+|tan\\s+)?clavad[oa]s?\\b"
@@ -78,16 +83,28 @@ object LiveAiAdvice {
                 ?: LiveEvents.continuity(line, run)
                 ?: (if (terrainCompatible(line, terrain)) null else "It mentions hills or the ground, which the point does not.") ?: echo(line)
         val instant = milestone != null
-        val first = clean(provider.quickMessage(key, model, system(language), input, 400, 12_000, instant), spanish) ?: return null
-        val flaw = problem(first) ?: return LiveLine(first, point)
-        rejected(first, flaw)
-        if (instant && flaw == echo(first)) return LiveLine(first, point)
-        input.put("rejected_draft", JSONObject().put("text", first).put("problem", flaw).put("instruction", "Write a different line that fixes this."))
-        val second = runCatching { clean(provider.quickMessage(key, model, system(language), input, 400, 8_000, instant), spanish) }.getOrNull() ?: return null
-        val again = problem(second) ?: return LiveLine(second, point)
-        rejected(second, again)
-        return LiveLine(second, point).takeIf { again == echo(second) }
+        val began = System.nanoTime()
+        var draft = clean(provider.quickMessage(key, model, system(language), input, 400, 12_000, instant), spanish) ?: return null
+        var flaw = problem(draft) ?: return LiveLine(draft, point)
+        rejected(draft, flaw)
+        for (rewrite in 1..provider.rewrites) {
+            val spentMs = (System.nanoTime() - began) / NANOS_PER_MS
+            if ((instant && flaw == echo(draft)) || !mayRewrite(rewrite, instant, spentMs)) break
+            val fix = "Write a different line that fixes this."
+            input.put("rejected_draft", JSONObject().put("text", draft).put("problem", flaw).put("instruction", fix))
+            val answer = runCatching { provider.quickMessage(key, model, system(language), input, 400, 8_000, instant) }.getOrNull()
+            draft = answer?.let { clean(it, spanish) } ?: return null
+            flaw = problem(draft) ?: return LiveLine(draft, point)
+            rejected(draft, flaw)
+        }
+        return LiveLine(draft, point).takeIf { flaw == echo(draft) }
     }
+
+    internal fun mayRewrite(
+        rewrite: Int,
+        instant: Boolean,
+        spentMs: Long,
+    ): Boolean = rewrite == 1 || spentMs <= if (instant) INSTANT_REWRITE_MS else REWRITE_MS
 
     internal fun style(
         point: LivePoint,
@@ -177,7 +194,9 @@ object LiveAiAdvice {
                 .map { it.value }
                 .filter { words(it).size >= 4 }
                 .toList()
-        return if (wrong(line) || sentences.any(::wrong)) (if (spanish) "It is not all in Spanish." else "It is not all in English.") else null
+        val mixed = spanish && RUNNING_ENGLISH.containsMatchIn(line)
+        if (!mixed && !wrong(line) && sentences.none(::wrong)) return null
+        return if (spanish) "It is not all in Spanish." else "It is not all in English."
     }
 
     private val ENGLISH = listOf("the", "and", "you", "your", "is", "are", "of", "to", "that", "with", "this", "so", "it")
