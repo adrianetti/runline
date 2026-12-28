@@ -11,7 +11,6 @@
     <ID>ClassOrdering:ActivityDetailsStoreTest.kt$ActivityDetailsStoreTest$private fun directory()</ID>
     <ID>ClassOrdering:ActivityExportFileName.kt$ActivityExportFileName$private const val MAX_BYTES = 240</ID>
     <ID>ClassOrdering:ActivityPhotoImporter.kt$ActivityPhotoImporter$private const val MAX_SOURCE_BYTES = 20L * 1024 * 1024</ID>
-    <ID>ClassOrdering:AiSettings.kt$AiSettings$private const val ALIAS = "runline-anthropic-v1"</ID>
     <ID>ClassOrdering:AiSpokenHistory.kt$AiSpokenHistory$@Synchronized fun record( runId: String, text: String, source: String, elapsedRealtimeMs: Long, )</ID>
     <ID>ClassOrdering:CoachConfig.kt$CoachConfig$Companion</ID>
     <ID>ClassOrdering:CoachConfig.kt$CoachConfig$fun isValid(): Boolean</ID>
@@ -302,7 +301,6 @@
     <ID>LongMethod:ActivityPhotoImporter.kt$ActivityPhotoImporter$fun import( context: Context, runId: String, uri: Uri, ): String</ID>
     <ID>LongMethod:AiRunCoach.kt$AiRunCoach$private fun launch( run: RunSession, goalConfig: CoachConfig, terrain: CoachTerrain, settings: AiConfig, call: LiveCall, milestone: JSONObject?, deliver: (line: LiveLine?, valid: () -&gt; Boolean, label: String, latencyMs: Long) -&gt; Unit, )</ID>
     <ID>LongMethod:AiRunSummary.kt$AiRunSummary$fun of( sourceRun: RunSession, details: ActivityDetails? = null, includeNotes: Boolean = false, ): JSONObject</ID>
-    <ID>LongMethod:AiSettingsSheet.kt$AiSettingsSheet$private fun save()</ID>
     <ID>LongMethod:AiWork.kt$AiWork$fun review( context: Context, run: RunSession, automatic: Boolean = false, callback: (Result&lt;RunAiReview&gt;) -&gt; Unit = {}, )</ID>
     <ID>LongMethod:CoachEngine.kt$CoachEngine$fun update( run: RunSession, recording: Boolean, gpsFresh: Boolean, stoppedSinceMs: Long? = null, ): CoachCue?</ID>
     <ID>LongMethod:CoachEngine.kt$CoachSituation$fun allows(cue: CoachCue): Boolean</ID>
@@ -337,7 +335,6 @@
     <ID>LongParameterList:AiRunCoach.kt$AiRunCoach$( cue: CoachCue, run: RunSession, gpsFresh: Boolean, goalConfig: CoachConfig, terrain: CoachTerrain, onResult: (String?) -&gt; Unit, )</ID>
     <ID>LongParameterList:AiRunCoach.kt$AiRunCoach$( run: RunSession, goalConfig: CoachConfig, terrain: CoachTerrain, settings: AiConfig, call: LiveCall, milestone: JSONObject?, deliver: (line: LiveLine?, valid: () -&gt; Boolean, label: String, latencyMs: Long) -&gt; Unit, )</ID>
     <ID>LongParameterList:AnthropicProvider.kt$AnthropicProvider$( key: String, model: String, system: String, data: JSONObject, schema: JSONObject?, maxTokens: Int, timeoutMs: Int, quick: Quick? = null, )</ID>
-    <ID>LongParameterList:AnthropicProvider.kt$AnthropicProvider$( method: String, path: String, key: String, model: String, body: String?, timeout: Int, )</ID>
     <ID>LongParameterList:AnthropicProvider.kt$CoachAiProvider$( key: String, model: String, system: String, data: JSONObject, maxTokens: Int, timeoutMs: Int = 12_000, instant: Boolean = true, )</ID>
     <ID>LongParameterList:AnthropicProvider.kt$CoachAiProvider$( key: String, model: String, system: String, data: JSONObject, maxTokens: Int, timeoutMs: Int = 45_000, )</ID>
     <ID>LongParameterList:AnthropicProvider.kt$CoachAiProvider$( key: String, model: String, system: String, data: JSONObject, schema: JSONObject, maxTokens: Int, timeoutMs: Int = 45_000, )</ID>
@@ -530,15 +527,7 @@
     <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$1536</ID>
     <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$15_000</ID>
     <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$16_000</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$1_000_000</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$200</ID>
     <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$2500</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$299</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$400</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$401</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$403</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$404</ID>
-    <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$429</ID>
     <ID>MagicNumber:AnthropicProvider.kt$AnthropicProvider$80_000</ID>
     <ID>MagicNumber:AnthropicProvider.kt$HttpAiTransport$10_000</ID>
     <ID>MagicNumber:AnthropicProvider.kt$HttpAiTransport$180_000</ID>
@@ -1260,7 +1249,6 @@
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$10</ID>
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$1000.0</ID>
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$2048</ID>
-    <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$240</ID>
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$255</ID>
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$3_600_000.0</ID>
     <ID>MagicNumber:SmartRunAiInput.kt$SmartRunAiInput$60_000</ID>
@@ -1590,11 +1578,8 @@
     <ID>MaxLineLength:AiRunSummary.kt$AiRunSummary$.</ID>
     <ID>MaxLineLength:AiRunSummary.kt$AiRunSummary$laps.latestComparison?.let { c -&gt; result.put("lap_comparison", JSONObject().put("pace_change_percent", c.paceChangePercent).also { comparison -&gt; c.slowerSector?.let { sector -&gt; comparison.put("slower_quarter", sector.number).put("quarter_pace_change_percent", sector.paceChangePercent).put("quarter_elevation_change_m", sector.elevationChangeMeters ?: JSONObject.NULL) } }) }</ID>
     <ID>MaxLineLength:AiRunSummaryTest.kt$AiRunSummaryTest$assertEquals(RunMetrics.paceSecondsPerKm(RunMetrics.distanceMeters(run.points), 10000)!!, data.getDouble("recent_pace_seconds_per_km"), .001)</ID>
-    <ID>MaxLineLength:AiSettings.kt$AiConfig$fun valid()</ID>
-    <ID>MaxLineLength:AiSettings.kt$AiSettings$save(context, load(context).copy(enabled = false, liveEnabled = false, automaticReviews = false, automaticPlanUpdates = false, dailySuggestion = false))</ID>
     <ID>MaxLineLength:AiSettings.kt$AiSettings$stream.write((Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP)).toByteArray())</ID>
     <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$dropdown</ID>
-    <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$if (checkGeneration.get() != generation || Thread.currentThread().isInterrupted) throw AiFailure(AiFailure.Reason.DISABLED)</ID>
     <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$if (state?.getBoolean("usage") == true) sheet.column.post { usage = DiagnosticsSheet(activity, usageOnly = true).also { it.show() } }</ID>
     <ID>MaxLineLength:AiSettingsSheet.kt$AiSettingsSheet$private var intervalMinutes = state?.getString("interval")?.toIntOrNull()?.takeIf { it in AiConfig.INTERVAL_MINUTES } ?: config.intervalMinutes</ID>
     <ID>MaxLineLength:AiWork.kt$AiReviewStore$RunAiReview(it.getString("text"), it.getString("model"), it.getLong("createdAt"), it.optJSONObject("card")?.let { card -&gt; runCatching { ReviewCard.parse(card.toString()) }.getOrNull() })</ID>
@@ -2265,7 +2250,6 @@
     <ID>TooGenericExceptionCaught:ActivityDetailsStore.kt$ActivityDetailsStore$error: Exception</ID>
     <ID>TooGenericExceptionCaught:AiSettings.kt$AiSettings$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AiWork.kt$AiReviewStore$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AnthropicProvider.kt$AnthropicProvider$error: Exception</ID>
     <ID>TooGenericExceptionCaught:DiskRunStore.kt$DiskRunStore$error: Exception</ID>
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PrivateAtomicFile.kt$error: Exception</ID>
@@ -2410,7 +2394,6 @@
     <ID>UnnecessaryParentheses:TrainingPlan.kt$TrainingPlanEngine$(if (days.size == 2) .45 else .64 / (days.size - 1))</ID>
     <ID>UnnecessaryParentheses:TrainingPlan.kt$TrainingPlanEngine$(if (days.size == 2) .55 else .36)</ID>
     <ID>UnusedImports:AboutSheet.kt$import android.view.View</ID>
-    <ID>UnusedImports:AiSettingsSheet.kt$import com.runline.app.ai.AnthropicProvider</ID>
     <ID>UnusedImports:AiWork.kt$import com.runline.app.coaching.VoiceCoachSettings</ID>
     <ID>UnusedImports:AiWork.kt$import java.time.LocalDate</ID>
     <ID>UnusedImports:DailySuggestionView.kt$import android.view.View</ID>

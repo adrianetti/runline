@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="own_server_name">Mi propio servidor</string>
+    <string name="own_server_address">Dirección del servidor</string>
+    <string name="own_server_address_hint">Solo HTTPS. El servidor debe aceptar consultas de chat al estilo de OpenAI.</string>
+    <string name="own_server_address_required">Escribe una dirección como https://servidor.example.</string>
+    <string name="own_server_test_ok">El servidor ha respondido.</string>
+    <string name="own_server_no_model">El servidor no ofrece ningún modelo.</string>
+</resources>

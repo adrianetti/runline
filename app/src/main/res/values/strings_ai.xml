@@ -20,11 +20,11 @@
     <string name="ai_remove_key">Remove key</string>
     <string name="ai_key_removed">Key removed. AI features are off.</string>
     <string name="ai_fields_invalid">Use valid Claude model IDs and an interval from 3 to 10 minutes.</string>
-    <string name="ai_need_setup">Enable Anthropic and add your key in AI coach first.</string>
-    <string name="ai_error_key">Check your Anthropic key and account access.</string>
+    <string name="ai_need_setup">Enable AI and add your key in AI coach first.</string>
+    <string name="ai_error_key">Check your API key and its access.</string>
     <string name="ai_error_model">That model or request is unavailable. Check the model ID and your account access.</string>
     <string name="ai_error_rate">A request is already running or the API limit was reached. Try again later.</string>
-    <string name="ai_error_network">Could not reach Anthropic. Recording and the local coach still work.</string>
+    <string name="ai_error_network">Could not reach the AI service. If you use your own server, check that this phone can reach it. Recording and the local coach still work.</string>
     <string name="ai_error_response">The reply could not be used safely. Your previous data is unchanged; try again.</string>
     <string name="ai_error_storage">Could not save securely. Check storage and try again.</string>
     <string name="ai_working">Thinking… You can close this screen; the result is saved when ready.</string>

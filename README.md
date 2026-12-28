@@ -6,7 +6,9 @@ An open-source Android app for runs, walks and hikes. GPS recording, local histo
 
 Actual app screens with synthetic demo data. [Image details](docs/images/README.md).
 
-**New in 0.26.1:** every Claude model is in the AI model dropdowns: Haiku 5.5 and 4.5, Sonnet 5.5, 5 and 4.6, Opus 5.5, 5, 4.8, 4.7 and 4.6, and Fable 5.2, 5.1 and 5. Pick Fable 5.2 for reviews and Smart goals without typing its ID. [AI](docs/AI.md).
+**New in 0.26.2:** connect the AI to a server you own. Settings, AI, Connection, **My own server** takes an HTTPS address, a key and a model from any server that accepts OpenAI-style chat requests, such as llama.cpp. Its key is stored apart from the Anthropic key. [Own server](docs/AI.md#own-server).
+
+**In 0.26.1:** every Claude model is in the AI model dropdowns: Haiku 5.5 and 4.5, Sonnet 5.5, 5 and 4.6, Opus 5.5, 5, 4.8, 4.7 and 4.6, and Fable 5.2, 5.1 and 5. Pick Fable 5.2 for reviews and Smart goals without typing its ID. [AI](docs/AI.md).
 
 **In 0.26:** a new interface built like a GPS running watch. Condensed numerals with pace as the biggest number, a bottom bar for Record, Activities, Routes and Settings, a Run, Walk, Hike switch, this week's distance on the start screen, and one data island over the map for runs, replays and routes. Before release every screen is walked on a device and audited for accessibility and clarity in English and Spanish. [Design](DESIGN.md), [screen flow and audit](docs/FLOW.md).
 
@@ -48,7 +50,7 @@ Actual app screens with synthetic demo data. [Image details](docs/images/README.
 2. Choose **Run**, **Walk** or **Hike**, allow precise location, and tap **Start** outdoors.
 3. **Pause**, **Resume** or **Finish**; find saved recordings in **Activities**.
 
-Recordings stay on your phone. **Export important activities before uninstalling or clearing app data.** Maps need internet; AI is off by default and uses your own Anthropic key.
+Recordings stay on your phone. **Export important activities before uninstalling or clearing app data.** Maps need internet; AI is off by default and uses your own Anthropic key or your own server.
 
 ## Build
 

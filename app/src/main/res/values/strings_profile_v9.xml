@@ -11,6 +11,6 @@
     <string name="profile_v9_preferences">Training preferences</string>
     <string name="profile_v9_health">Health notes · optional</string>
     <string name="profile_v9_include">Include profile in AI</string>
-    <string name="profile_v9_disclosure">When enabled, AI requests also send this profile, including health notes, to Anthropic. This does not turn AI on.</string>
+    <string name="profile_v9_disclosure">When enabled, AI requests also send this profile, including health notes, to the AI connection you chose. This does not turn AI on.</string>
     <string name="profile_v9_clear">Clear profile</string>
 </resources>

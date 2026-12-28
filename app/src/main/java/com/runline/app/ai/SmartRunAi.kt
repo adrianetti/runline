@@ -122,7 +122,7 @@ object SmartRunAi {
                                 if (network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
                                     throw AiFailure(AiFailure.Reason.NETWORK)
                                 }
-                                key = AiSettings.readKey(app) ?: throw AiFailure(AiFailure.Reason.KEY)
+                                key = AiSettings.readKey(app, config.provider) ?: throw AiFailure(AiFailure.Reason.KEY)
                             },
                             request = {
                                 payload.put("context_time_ms", now).put(
@@ -141,7 +141,7 @@ object SmartRunAi {
                                     }
                                 SmartRunAiInput.request(
                                     com.runline.app.diagnostics.Diagnostics
-                                        .provider(app, "smart"),
+                                        .provider(app, "smart", config),
                                     requireNotNull(key),
                                     config,
                                     language,
